@@ -1,6 +1,6 @@
 import { beforeAll, describe, expect, test } from "vitest";
 import { checkMachine } from "../src/inventor/checks.ts";
-import { boxesOverlap, outlinesTouch, placeBox } from "../src/inventor/geometry.ts";
+import { boxesOverlap, outlinesTouch, placeBox } from "../src/sim/geometry.ts";
 import { invent, type Finalist, type Order } from "../src/inventor/invent.ts";
 import { LEVELS, type LevelName } from "../src/inventor/levels.ts";
 import { followers, proposePart, type Path } from "../src/inventor/propose.ts";

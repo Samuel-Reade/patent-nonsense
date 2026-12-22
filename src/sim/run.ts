@@ -1,4 +1,4 @@
-import { GOAL, STARTER, type BodyId } from "./builder.ts";
+import { GOAL, STARTER, type BodyId, type BodyInfo } from "./builder.ts";
 import { ticks } from "./constants.ts";
 import type { Machine, PartPlacement } from "./machine.ts";
 import { length } from "./math.ts";
@@ -211,6 +211,33 @@ export class Run {
       longestPause: witness.longestPause,
       ticks: sim.tick,
     };
+  }
+}
+
+/** Nothing has moved for this long: nothing more will happen. */
+const QUIET = ticks(2);
+
+/** Nothing is moving except what has already fallen off the bottom of the board. */
+export function isStill(sim: Simulation, floor: number): boolean {
+  return sim.bodies.every(({ moves }, id) => !moves || sim.pose(id).y < floor || length(sim.velocity(id)) < 0.02);
+}
+
+const bottomOf = (bodies: readonly BodyInfo[]): number => bodies.reduce((low, b) => Math.min(low, b.rest.y), Infinity);
+
+/** Notices when a machine has come to rest, so that nobody has to wait for something that will not happen. */
+export class Stillness {
+  private still = 0;
+  private readonly floor: number;
+
+  constructor(private readonly sim: Simulation) {
+    this.floor = bottomOf(sim.bodies) - 1;
+  }
+
+  /** Call once after every step. True once everything has been still for a while. */
+  observe(): boolean {
+    if (this.sim.fingerMoving) return false;
+    this.still = isStill(this.sim, this.floor) ? this.still + 1 : 0;
+    return this.still >= QUIET;
   }
 }
 

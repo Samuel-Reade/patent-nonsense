@@ -1,23 +1,170 @@
-import { drawPlain, type Scene } from "../render/plain.ts";
+import { Camera, type Area } from "../render/camera.ts";
+import { Painter, type Scene } from "../render/painter.ts";
+import type { Vec } from "../sim/math.ts";
 
-/** The canvas, kept sharp at any size. Whoever drew last is redrawn when it changes. */
+/** Longest slice of real time caught up in one frame, so a slow device slows down instead of freezing. */
+const LONGEST_FRAME = 0.1;
+/** Page pixels from which a whole machine is worth showing. */
+const ROOMY = { width: 700, height: 380 };
+/** Height of the row of buttons over the top of the drawing. */
+const COVERED = 50;
+/** Sharper than this only costs time. */
+const DENSEST = 2;
+
+/** Part of the drawing to look at, the middle of the action in it, and anything that must not be lost from sight. */
+export interface Focus { readonly area: Area; readonly near: Vec; readonly keep?: Vec }
+
+/** Whatever is on the stage: a machine being run, or one being invented. */
+export interface Act {
+  /** Moves on by some seconds of real time. Returns false once nothing more will happen. */
+  advance(seconds: number): boolean;
+  scene(): Scene;
+  /** Nothing has happened yet. */
+  readonly waiting?: boolean;
+  /** Changes too fast for the camera to glide after. */
+  readonly jumpy?: boolean;
+  /** Everything there is, and what to look at. */
+  readonly whole: Area;
+  focus(): Focus | undefined;
+}
+
+/** The drawing on the page: keeps it sharp, points the camera, and draws only when something has changed. */
 export class Stage {
-  private scene: Scene | undefined;
+  readonly camera = new Camera();
+  /** Follow the action, show everything, or stay where the visitor put it. */
+  private looking: "follow" | "whole" | "by hand" = "follow";
+  private act: Act | undefined;
+  private readonly painter: Painter;
+  private request = 0;
+  private last = 0;
+  /** Milliseconds between frames of late, for measuring. */
+  readonly pace: number[] = [];
 
-  constructor(private readonly canvas: HTMLCanvasElement) {
+  constructor(private readonly canvas: HTMLCanvasElement, private readonly onLook: (looking: Stage["looking"]) => void) {
+    this.painter = new Painter(canvas.getContext("2d", { alpha: false })!, 1);
     new ResizeObserver(() => this.resize()).observe(canvas);
     this.resize();
+    // Nothing runs while the page is hidden, and no time has passed when it comes back.
+    document.addEventListener("visibilitychange", () => (this.last = performance.now()));
+    this.takeControl();
   }
 
-  draw(scene: Scene): void {
-    this.scene = scene;
-    drawPlain(this.canvas.getContext("2d")!, scene);
+  /** Puts something new on the stage. */
+  show(act: Act, cut = true): void {
+    this.act = act;
+    this.camera.setWhole(act.whole);
+    if (this.looking === "by hand") this.look(calm.matches ? "whole" : "follow");
+    if (cut) this.cut();
+    this.wake();
+  }
+
+  look(how: Stage["looking"], cut = calm.matches): void {
+    this.looking = how;
+    this.onLook(how);
+    if (how !== "by hand" && this.act && cut) this.cut();
+    this.wake();
+  }
+
+  magnify(factor: number): void {
+    this.look("by hand");
+    this.camera.magnify(factor);
+  }
+
+  /** Jumps to the action if the view is following it, for those who would rather it did not slide about. */
+  catchUp(): void { if (this.looking === "follow") this.cut(); }
+
+  private cut(): void { this.camera.cut(this.target()); }
+
+  /** Keeps drawing for as long as anything moves. */
+  wake(): void {
+    if (this.request) return;
+    this.last = performance.now();
+    this.request = requestAnimationFrame(this.frame);
+  }
+
+  private readonly frame = (now: number): void => {
+    const { act, camera } = this;
+    this.request = 0;
+    if (!act) return;
+    const passed = Math.max(0, now - this.last), seconds = Math.min(LONGEST_FRAME, passed / 1000);
+    this.last = now;
+    this.pace.push(passed);
+    if (this.pace.length > 3600) this.pace.shift();
+    const busy = act.advance(seconds);
+    camera.setWhole(act.whole);
+    if (act.jumpy && this.looking !== "by hand") this.cut();
+    const gliding = this.looking !== "by hand" && !calm.matches && camera.glide(this.target(), seconds, this.looking === "follow" ? act.focus()?.keep : undefined);
+    this.painter.draw(act.scene(), camera.view);
+    if (busy || gliding) this.request = requestAnimationFrame(this.frame);
+  };
+
+  private target() {
+    // Before the start a big page shows the whole machine. A small one could only show it too small to make out.
+    const { width, height } = this.camera.size;
+    const waiting = this.act!.waiting === true && width >= ROOMY.width && height >= ROOMY.height;
+    const focus = this.looking === "follow" && !waiting ? this.act!.focus() : undefined;
+    return focus ? this.camera.closeUp(focus.area, focus.near) : this.camera.overview;
   }
 
   private resize(): void {
-    const { width, height } = this.canvas.getBoundingClientRect();
-    this.canvas.width = Math.max(1, Math.round(width * devicePixelRatio));
-    this.canvas.height = Math.max(1, Math.round(height * devicePixelRatio));
-    if (this.scene) this.draw(this.scene);
+    const { width, height } = this.canvas.getBoundingClientRect(), density = Math.min(DENSEST, devicePixelRatio);
+    this.canvas.width = Math.max(1, Math.round(width * density));
+    this.canvas.height = Math.max(1, Math.round(height * density));
+    this.camera.size = { width: Math.max(1, width), height: Math.max(1, height) };
+    this.camera.covered = COVERED;
+    this.painter.setDensity(density);
+    if (!this.act) return;
+    if (this.looking !== "by hand") this.cut();
+    this.painter.draw(this.act.scene(), this.camera.view);
+  }
+
+  /** Dragging, pinching, scrolling and arrow keys. Any of them takes over from the camera. */
+  private takeControl(): void {
+    const { canvas, camera } = this, fingers = new Map<number, Vec>();
+    const spot = (e: PointerEvent | WheelEvent): Vec => {
+      const { left, top } = canvas.getBoundingClientRect();
+      return { x: e.clientX - left, y: e.clientY - top };
+    };
+    canvas.addEventListener("pointerdown", (e) => {
+      canvas.setPointerCapture(e.pointerId);
+      fingers.set(e.pointerId, spot(e));
+    });
+    canvas.addEventListener("pointermove", (e) => {
+      const from = fingers.get(e.pointerId), to = spot(e);
+      if (!from) return;
+      // A tap that trembles is not a drag.
+      if (this.looking !== "by hand" && Math.hypot(to.x - from.x, to.y - from.y) < 5) return;
+      const other = [...fingers].find(([id]) => id !== e.pointerId)?.[1];
+      fingers.set(e.pointerId, to);
+      if (this.looking !== "by hand") this.look("by hand");
+      if (other) {
+        const apart = (p: Vec) => Math.hypot(p.x - other.x, p.y - other.y) || 1;
+        camera.magnify(apart(to) / apart(from), (to.x + other.x) / 2, (to.y + other.y) / 2);
+      }
+      const share = other ? 0.5 : 1;
+      camera.pan((to.x - from.x) * share, (to.y - from.y) * share);
+      this.wake();
+    });
+    for (const end of ["pointerup", "pointercancel"] as const) canvas.addEventListener(end, (e) => fingers.delete(e.pointerId));
+    canvas.addEventListener("wheel", (e) => {
+      e.preventDefault();
+      if (this.looking !== "by hand") this.look("by hand");
+      const { x, y } = spot(e);
+      camera.magnify(Math.exp(-e.deltaY * (e.ctrlKey ? 0.01 : 0.0015)), x, y);
+      this.wake();
+    }, { passive: false });
+    canvas.addEventListener("keydown", (e) => {
+      const step = 60, pan = { ArrowLeft: [step, 0], ArrowRight: [-step, 0], ArrowUp: [0, step], ArrowDown: [0, -step] }[e.key];
+      const zoom = { "+": 1.25, "=": 1.25, "-": 0.8 }[e.key];
+      if (!pan && !zoom) return;
+      e.preventDefault();
+      if (this.looking !== "by hand") this.look("by hand");
+      if (pan) camera.pan(pan[0]!, pan[1]!);
+      if (zoom) camera.magnify(zoom);
+      this.wake();
+    });
   }
 }
+
+/** Whether the visitor has asked for less movement. */
+export const calm = matchMedia("(prefers-reduced-motion: reduce)");

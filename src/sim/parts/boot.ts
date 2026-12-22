@@ -1,7 +1,7 @@
 import { DEG, rotate } from "../math.ts";
 import { box, definePart } from "./types.ts";
 
-const LEAN = 10 * DEG;
+export const LEAN = 10 * DEG;
 const SHIN = 0.12;
 const PEG = 0.05;
 

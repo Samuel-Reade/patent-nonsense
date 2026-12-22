@@ -62,6 +62,8 @@ export interface BuiltPart {
   /** True once the part has done its job. Reads physical state only. */
   fired(view: PartView): boolean;
   readonly forces?: Forces;
+  /** Whether power is flowing, for parts with something in them that is switched on. */
+  running?(view: PartView): boolean;
   readonly pops?: Pop;
 }
 

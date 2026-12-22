@@ -9,7 +9,8 @@
     "node": ">=22"
   },
   "dependencies": {
-    "@dimforge/rapier2d-deterministic-compat": "0.21.0"
+    "@dimforge/rapier2d-deterministic-compat": "0.21.0",
+    "@fontsource/old-standard-tt": "5.3.1"
   },
   "devDependencies": {
     "@playwright/test": "1.66.1",
@@ -23,11 +24,13 @@
     "dev": "vite",
     "build": "tsc && vite build",
     "test": "tsc && vitest run",
+    "check:page": "tsx scripts/check-page.ts",
     "experiment:determinism": "tsx experiments/determinism/run.ts",
     "measure:sturdiness": "tsx scripts/measure-sturdiness.ts",
     "measure:invention": "tsx scripts/measure-invention.ts",
     "measure:speed": "tsx scripts/measure-speed.ts",
     "measure:handoffs": "tsx scripts/measure-handoffs.ts",
+    "measure:smoothness": "tsx scripts/measure-smoothness.ts",
     "measure:acceptance": "tsx scripts/acceptance.ts",
     "bundle": "tsx scripts/bundle-machines.ts"
   }

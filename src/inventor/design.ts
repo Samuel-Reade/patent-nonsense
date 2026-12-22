@@ -5,11 +5,10 @@ import type { Machine, PartPlacement } from "../sim/machine.ts";
 import { add, length, rotate, scale, type Vec } from "../sim/math.ts";
 import { completeSettings, PARTS } from "../sim/parts/index.ts";
 import type { Box, PartDef } from "../sim/parts/types.ts";
-import { firedInOrder, Run, type SavedRun } from "../sim/run.ts";
+import { firedInOrder, isStill, Run, type SavedRun } from "../sim/run.ts";
 import { Simulation } from "../sim/simulation.ts";
 import { EXACT, randomVariation, type Variation } from "../sim/variation.ts";
-import { boxContains, boxesOverlap, outlinesTouch, placeBox, restingOutlines, union } from "./geometry.ts";
-import { isStill } from "./checks.ts";
+import { boxContains, boxesOverlap, outlinesTouch, placeBox, restingOutlines, union } from "../sim/geometry.ts";
 import type { Level } from "./levels.ts";
 import type { Path, PathPoint, Proposal } from "./propose.ts";
 

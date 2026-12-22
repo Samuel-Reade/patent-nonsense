@@ -1,7 +1,7 @@
-import type { BodyInfo, Shape } from "../sim/builder.ts";
-import type { Placement } from "../sim/machine.ts";
-import { rotate, type Vec } from "../sim/math.ts";
-import type { Box } from "../sim/parts/types.ts";
+import type { BodyInfo, Shape } from "./builder.ts";
+import type { Placement } from "./machine.ts";
+import { rotate, type Vec } from "./math.ts";
+import type { Box } from "./parts/types.ts";
 
 /** Invented parts always stand upright, so placing a box only mirrors and moves it. */
 export function placeBox({ min, max }: Box, { x, y, flip }: Placement): Box {

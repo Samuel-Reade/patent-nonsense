@@ -1,11 +1,11 @@
 import { DEG, rotate } from "../math.ts";
-import { box, definePart } from "./types.ts";
+import { box, definePart, type PartView } from "./types.ts";
 
 /** The switch: a top-heavy lever that leans back, and falls onto its contact once pushed upright. */
-const SWITCH = { x: -0.75, y: -0.05, length: 0.6, lean: 8 * DEG, throw: 45 * DEG };
-const WHEEL = 0.08;
+export const SWITCH = { x: -0.75, y: -0.05, length: 0.6, lean: 8 * DEG, throw: 45 * DEG };
+export const WHEEL = 0.08;
 /** The track climbs a little, so the cart waits against the fan. */
-const CLIMB = 0.026;
+export const CLIMB = 0.026;
 const CART = { x: 0.312, y: WHEEL };
 
 /**
@@ -55,12 +55,13 @@ export const fan = definePart<"run" | "power">({
       .as("tin").box(0.52, 0.08, { x: 0, y: 0.08 })
       .as("wood").box(0.03, 0.55, { x: 0, y: 0.38 })
       .as("paper").poly({ x: 0.015, y: 0.2 }, { x: 0.08, y: 0.3 }, { x: 0.08, y: 0.55 }, { x: 0.015, y: 0.65 });
+    const running = (view: PartView) => view.pose(lever.id).angle < -0.8 * SWITCH.throw;
     return {
+      running,
       fired: (view) => view.pose(cart.id).x > run,
       forces(view) {
-        const on = view.pose(lever.id).angle < -0.8 * SWITCH.throw;
         const away = Math.max(0, view.pose(cart.id).x) / 2;
-        return [[cart.id, { x: on ? power / (1 + away * away) : 0, y: 0 }]];
+        return [[cart.id, { x: running(view) ? power / (1 + away * away) : 0, y: 0 }]];
       },
     };
   },

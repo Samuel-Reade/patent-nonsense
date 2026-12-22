@@ -1,8 +1,6 @@
-import type { BodyInfo } from "../sim/builder.ts";
 import { seconds, ticks } from "../sim/constants.ts";
 import type { Machine } from "../sim/machine.ts";
-import { length } from "../sim/math.ts";
-import { brokenAt, Run, type RunReport } from "../sim/run.ts";
+import { brokenAt, Run, Stillness, type RunReport } from "../sim/run.ts";
 import { Simulation, type SimulationOptions } from "../sim/simulation.ts";
 import { randomVariation } from "../sim/variation.ts";
 
@@ -28,8 +26,6 @@ export type FailedCheck = "works" | "order" | "watchable" | "sturdy" | "shortcut
 
 /** Time limit for a run that is expected to fail. A chain that has died is spotted much sooner. */
 const GRACE = ticks(4);
-/** A machine is over once nothing on the board has moved for this long. Longer than any part's dwell. */
-const QUIET = ticks(2);
 
 const fail = (failed: FailedCheck, detail: string, broke?: number): Verdict =>
   ({ ok: false, failed, detail, ...(broke !== undefined && { broke }) });
@@ -98,23 +94,13 @@ export function play(
 ): RunReport {
   const run = new Run(Simulation.build(machine, options));
   try {
-    const floor = bottomOf(run.sim.bodies) - 1;
-    let still = 0;
+    const stillness = new Stillness(run.sim);
     while (run.sim.tick < limit && !run.sim.goalReached) {
       run.step();
-      if (!stopWhenQuiet || run.sim.fingerMoving) continue;
-      still = isStill(run.sim, floor) ? still + 1 : 0;
-      if (still >= QUIET) break;
+      if (stopWhenQuiet && stillness.observe()) break;
     }
     return run.report();
   } finally {
     run.sim.free();
   }
 }
-
-/** Nothing is moving except what has already fallen off the bottom of the board. */
-export function isStill(sim: Simulation, floor: number): boolean {
-  return sim.bodies.every(({ moves }, id) => !moves || sim.pose(id).y < floor || length(sim.velocity(id)) < 0.02);
-}
-
-export const bottomOf = (bodies: readonly BodyInfo[]): number => bodies.reduce((low, b) => Math.min(low, b.rest.y), Infinity);

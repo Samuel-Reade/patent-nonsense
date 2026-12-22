@@ -1,5 +1,5 @@
 import type { World } from "@dimforge/rapier2d-deterministic-compat";
-import { GOAL, PartBuilder, STARTER, type BodyId, type BodyInfo, type Registry, type Shape, type StringInfo } from "./builder.ts";
+import { GOAL, PartBuilder, STARTER, type BodyId, type BodyInfo, type Registry, type Shape } from "./builder.ts";
 import { CONTACT_FREQUENCY, DT, GRAVITY, ticks } from "./constants.ts";
 import { GOALS } from "./goals/index.ts";
 import type { Blow, BuiltGoal } from "./goals/types.ts";
@@ -84,6 +84,8 @@ export class Simulation {
   goalReached: boolean;
   /** Nothing is or will be built below here, so whatever falls past it is put to rest. */
   floor: number;
+  /** Told whenever two bodies meet, whatever they are: for dust and noise. Hearing about it changes nothing. */
+  onTouch: ((a: BodyId, b: BodyId) => void) | undefined;
 
   private readonly registry: Registry;
   private readonly variation: Variation;
@@ -110,7 +112,7 @@ export class Simulation {
     world.timestep = DT;
     world.integrationParameters.contact_natural_frequency = CONTACT_FREQUENCY;
     const sim = new Simulation(world, {
-      registry: { bodies: [], bodyOfCollider: new Map(), strings: [] }, variation: options.variation ?? EXACT,
+      registry: { bodies: [], bodyOfCollider: new Map() }, variation: options.variation ?? EXACT,
       parts: [], goal: undefined, finger: undefined, contacts: [], tick: 0, goalReached: false, floor: -Infinity,
     });
     const start = options.start ?? "finger";
@@ -142,7 +144,6 @@ export class Simulation {
   }
 
   get bodies(): readonly BodyInfo[] { return this.registry.bodies; }
-  get strings(): readonly StringInfo[] { return this.registry.strings; }
   get partCount(): number { return this.parts.length; }
   get hasGoal(): boolean { return this.goal !== undefined; }
 
@@ -214,6 +215,12 @@ export class Simulation {
   hasFired(part: number): boolean {
     const { built, place } = this.parts[part]!;
     return built.fired(this.viewFrom(place));
+  }
+
+  /** Whether a powered part is switched on. */
+  isRunning(part: number): boolean {
+    const { built, place } = this.parts[part]!;
+    return built.running?.(this.viewFrom(place)) ?? false;
   }
 
   /** Whether a body has burst. It is still listed, but nothing can touch it. */
@@ -330,7 +337,7 @@ export class Simulation {
       desc.setActiveEvents(RAPIER.ActiveEvents.COLLISION_EVENTS), this.world.getRigidBody(handle));
     this.registry.bodies.push({
       handle, part: STARTER, role, moves: true, material,
-      shapes: [{ kind: "ball", x: 0, y: 0, r }], rest: { ...from, angle: 0 },
+      shapes: [{ kind: "ball", x: 0, y: 0, r, material }], rest: { ...from, angle: 0 },
     });
     this.registry.bodyOfCollider.set(collider.handle, this.registry.bodies.length - 1);
   }
@@ -350,6 +357,7 @@ export class Simulation {
     this.queue.drainCollisionEvents((c1, c2, started) => {
       const a = bodyOfCollider.get(c1), b = bodyOfCollider.get(c2);
       if (a === undefined || b === undefined) return;
+      if (started) this.onTouch?.(a, b);
       const A = bodies[a]!, B = bodies[b]!;
       if (A.moves && B.moves && A.part !== B.part) this.contacts.push({ tick: this.tick, a, b, started });
     });
@@ -388,8 +396,8 @@ export class Simulation {
   }
 }
 
-const copyOf = ({ bodies, bodyOfCollider, strings }: Registry): Registry =>
-  ({ bodies: [...bodies], bodyOfCollider: new Map(bodyOfCollider), strings: [...strings] });
+const copyOf = ({ bodies, bodyOfCollider }: Registry): Registry =>
+  ({ bodies: [...bodies], bodyOfCollider: new Map(bodyOfCollider) });
 
 /** How far a shape extends from the middle of its body, whichever way up it is. */
 const reach = (shape: Shape) => shape.kind === "ball" ? length(shape) + shape.r : Math.max(...shape.points.map(length));

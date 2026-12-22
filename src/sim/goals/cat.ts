@@ -6,7 +6,7 @@ import type { GoalDef } from "./types.ts";
 const FISH = { length: 0.42, mass: 0.35 };
 const PADDLE = { reach: 0.52, width: 0.6 };
 const GRIP = { face: { x: 0, y: 0 }, pull: -90 * DEG, reach: 0.3 } as const;
-const BOWL = { half: 0.36, floor: -1.25, rim: -1 };
+export const BOWL = { half: 0.36, floor: -1.25, rim: -1 };
 
 /** A fish on a hook over a cat's bowl. Pressing the paddle lets it go. Origin: the hook. */
 export const feedCat: GoalDef = {

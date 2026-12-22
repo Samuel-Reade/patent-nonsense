@@ -1,15 +1,15 @@
 import { DEG, rotate, type Vec } from "../math.ts";
 import { addLatch } from "./latch.ts";
-import { box, definePart } from "./types.ts";
+import { box, definePart, type PartView } from "./types.ts";
 
-const SLOT = 0.5;
-const WALL = 0.08;
-const HEIGHT = 0.62;
+export const SLOT = 0.5;
+export const WALL = 0.08;
+export const HEIGHT = 0.62;
 const SLICE = 0.47;
 const SHELF = 0.05;
 const STROKE = 0.36;
 /** The knob: where it starts, how far it goes down, and how wide it is. */
-const KNOB = { across: SLOT / 2 + WALL + 0.24, up: 0.32, down: 0.24, width: 0.36 };
+export const KNOB = { across: SLOT / 2 + WALL + 0.24, up: 0.32, down: 0.24, width: 0.36 };
 /** Newtons of the electromagnet that holds the knob down while the toaster is on. */
 const MAGNET = 9;
 /** Newtons with which the strip bends away from its catch as it heats up, against a very stiff damper. */
@@ -77,11 +77,14 @@ export const toaster = definePart<"lean" | "spring">({
     // In a leaning toaster the slice rests against the lower side of the slot.
     const toast = b.body("toast", at(lean > 0 ? (SLOT - SLICE) / 2 - 0.001 : 0, SHELF + 0.03 + SLICE / 2), { material: "toast" }).box(SLICE, SLICE, undefined, turn);
     const height = (p: Vec) => p.x * up.x + p.y * up.y;
+    // Current flows while the knob is down and the shelf has not come up.
+    const running = (view: PartView) =>
+      height(view.pose(knob.id)) < KNOB.up - 0.7 * KNOB.down && height(view.pose(shelf.id)) < SHELF + 0.1;
     return {
+      running,
       fired: (view) => height(view.pose(toast.id)) > HEIGHT + 0.05,
       forces(view) {
-        // Current flows while the knob is down and the shelf has not come up.
-        const on = height(view.pose(knob.id)) < KNOB.up - 0.7 * KNOB.down && height(view.pose(shelf.id)) < SHELF + 0.1;
+        const on = running(view);
         return [
           [knob.id, { x: up.x * (on ? -MAGNET : 0), y: up.y * (on ? -MAGNET : 0) }],
           [strip.id, { x: on ? -up.y * HEAT : 0, y: on ? up.x * HEAT : 0 }],

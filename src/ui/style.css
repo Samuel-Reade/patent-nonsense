@@ -1,17 +1,144 @@
-:root { color-scheme: light; font: 16px/1.4 Georgia, "Times New Roman", serif; color: #2b2620; background: #f6f0e1; }
+@import "@fontsource/old-standard-tt/latin-400.css";
+@import "@fontsource/old-standard-tt/latin-400-italic.css";
+@import "@fontsource/old-standard-tt/latin-700.css";
+
+:root {
+  --ink: #211c18;
+  --paper: #f3ead3;
+  --bare: #fbf5e4;
+  --red: #b3261e;
+  --out: cubic-bezier(0.23, 1, 0.32, 1);
+  color-scheme: light;
+  color: var(--ink);
+  background: var(--paper);
+  font: 1.125rem/1.35 "Old Standard TT", Georgia, "Times New Roman", serif;
+}
 * { box-sizing: border-box; }
-body { margin: 0; height: 100dvh; display: grid; grid-template-rows: minmax(50vh, 1fr) auto; }
-canvas { width: 100%; height: 100%; min-height: 0; display: block; }
-.panel { display: flex; flex-wrap: wrap; gap: 0.75rem 1.5rem; align-items: center; padding: 0.75rem 1rem 1rem; border-top: 2px solid; }
-button { font: inherit; font-size: 1.25rem; padding: 0.5rem 1.5rem; min-width: 8rem; color: #f6f0e1; background: #2b2620; border: 0; cursor: pointer; }
-button.quiet { color: inherit; background: none; border: 2px solid; }
-button:disabled { opacity: 0.5; cursor: wait; }
-:focus-visible { outline: 3px solid #b3261e; outline-offset: 2px; }
-select { font: inherit; color: inherit; background: none; border: 2px solid; padding: 0.4rem 0.5rem; }
-fieldset { border: 0; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 0.25rem 0.75rem; }
-legend { float: left; margin-right: 0.75rem; padding: 0; }
-#chain { list-style: none; display: flex; flex-wrap: wrap; gap: 0.25rem 1rem; margin: 0; padding: 0; }
-#chain .stirred { color: #b3261e; font-weight: bold; }
-#chain .fired { text-decoration: line-through; }
-#status, #idea { margin: 0; font-variant-numeric: tabular-nums; }
-#idea:empty { display: none; }
+body {
+  margin: 0; height: 100dvh; min-height: 34rem; padding: 0.6rem 1rem 0.9rem;
+  display: grid; grid-template: auto minmax(0, 1fr) auto / minmax(0, 1fr);
+}
+p, h1, ol, fieldset, legend { margin: 0; padding: 0; border: 0; }
+button, select, input { font: inherit; color: inherit; }
+
+/* The heading of the sheet, as on a patent. */
+header { display: grid; grid-template-columns: 1fr auto 1fr; align-items: baseline; gap: 1rem; padding: 0 0.25rem 0.45rem; }
+h1 { font-size: 1.05rem; font-weight: 400; font-style: italic; }
+#title { font-weight: 700; font-size: clamp(1.15rem, 2.1vw, 1.65rem); line-height: 1.1; text-align: center; text-wrap: balance; }
+#number { text-align: right; font-variant-numeric: lining-nums; }
+
+/* The sheet: a heavy rule and a fine one inside it. */
+main { display: grid; grid-template: minmax(0, 1fr) auto auto / minmax(0, 1fr); border: 3px solid; outline: 1px solid; outline-offset: -8px; }
+.drawing { position: relative; min-height: 0; margin: 5px 5px 0; border-bottom: 1px solid; }
+canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; touch-action: none; cursor: grab; }
+canvas:active { cursor: grabbing; }
+
+.view { position: absolute; top: 0.7rem; right: 0.8rem; display: flex; }
+.view button { min-width: 2.4rem; height: 2.25rem; padding: 0 0.7rem; background: var(--paper); border: 1px solid; margin-left: -1px; }
+.view button[aria-pressed="true"] { background: var(--ink); color: var(--bare); }
+#sound { margin-left: 0.6rem; }
+
+#caption { font-size: clamp(1.25rem, 2.2vw, 1.75rem); font-style: italic; line-height: 1.2; text-align: center; text-wrap: balance; min-height: 2.4em; display: grid; place-content: center; padding: 0.5rem 1.25rem 0.2rem; }
+#caption b { font-weight: 400; transition: color 350ms ease; }
+#caption b.lit { color: var(--red); transition-duration: 90ms; }
+
+#chain { list-style: none; display: flex; flex-wrap: wrap; justify-content: center; gap: 0.1rem 1.1rem; padding: 0.2rem 1rem 0.75rem; font-size: 1rem; }
+#chain li { display: flex; gap: 0.35rem; align-items: baseline; transition: color 350ms ease; }
+#chain i { display: inline-grid; place-content: center; width: 1.45em; height: 1.45em; line-height: 1; border-radius: 50%; transition: background-color 350ms ease, color 350ms ease; }
+#chain .lit { color: var(--red); }
+#chain .lit i { background: var(--red); color: var(--bare); }
+#chain .lit, #chain .lit i { transition-duration: 90ms; }
+#chain .fired span { text-decoration: line-through; text-decoration-thickness: 1px; }
+
+.controls { display: flex; justify-content: space-between; align-items: center; gap: 0.75rem 1.25rem; padding: 0.85rem 0.25rem 0; }
+.run, .order { display: flex; align-items: center; gap: 0.75rem 1.1rem; }
+#start, #invent { height: 3.4rem; padding: 0 1.4rem; font-weight: 700; font-size: 1.5rem; border: 3px solid var(--ink); cursor: pointer; white-space: nowrap; }
+#start { min-width: 12rem; background: var(--ink); color: var(--bare); }
+#invent { min-width: 8rem; background: none; }
+button { cursor: pointer; transition: transform 140ms var(--out), background-color 140ms ease; }
+button:active:not(:disabled) { transform: scale(0.97); }
+button:disabled { opacity: 0.45; cursor: default; }
+@media (hover: hover) and (pointer: fine) {
+  #invent:hover:not(:disabled), .view button:hover:not([aria-pressed="true"]) { background: var(--bare); }
+  #start:hover:not(:disabled) { background: #3a322b; }
+}
+
+/* A row of words with a rule under the chosen one. */
+.choice { display: flex; align-items: center; }
+.choice legend { float: left; margin-right: 0.7rem; font-style: italic; }
+.choice label { position: relative; display: grid; place-content: center; min-width: 2.2rem; height: 2.75rem; padding: 0 0.45rem; cursor: pointer; }
+.choice input { position: absolute; inset: 0; opacity: 0; margin: 0; cursor: pointer; }
+.choice span:not(.unseen) { padding: 0.1rem 0; border-bottom: 3px solid transparent; }
+.choice input:checked ~ span { font-weight: 700; border-color: var(--ink); }
+.choice label:has(:focus-visible) { outline: 3px solid var(--red); outline-offset: -4px; }
+.tick { display: flex; white-space: nowrap; align-items: center; gap: 0.5rem; min-height: 2.75rem; cursor: pointer; }
+.tick input { width: 1.15rem; height: 1.15rem; margin: 0; accent-color: var(--ink); }
+.job { display: flex; align-items: center; gap: 0.6rem; }
+select { height: 2.75rem; padding: 0 0.5rem; background: none; border: 1px solid; border-radius: 0; }
+fieldset:disabled, select:disabled { opacity: 0.45; }
+
+:focus-visible { outline: 3px solid var(--red); outline-offset: 2px; }
+canvas:focus-visible { outline-offset: -4px; }
+.unseen { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+
+/* Laptops: what the fractions are for is plain enough. */
+@media (max-width: 88rem) {
+  #speed legend { position: absolute; clip-path: inset(50%); }
+  .order select { width: 10.5rem; }
+  #start { min-width: 9.5rem; }
+  #invent { min-width: 7.5rem; padding: 0 1rem; }
+  .controls, .run, .order { column-gap: 0.7rem; }
+}
+/* Not enough room for one row of controls. */
+@media (max-width: 77rem) {
+  .controls { flex-direction: column; align-items: stretch; }
+  .run, .order { justify-content: space-between; }
+}
+@media (max-width: 48rem) {
+  body { padding: 0.45rem 0.5rem 0.6rem; min-height: 43rem; }
+  header { grid-template-columns: 1fr auto; gap: 0 0.75rem; padding-bottom: 0.3rem; }
+  h1 { font-size: 0.95rem; }
+  #number { font-size: 0.95rem; }
+  #title { grid-row: 2; grid-column: 1 / -1; font-size: 1.2rem; }
+  .view { top: 0.45rem; right: 0.45rem; }
+  .view button { height: 2.5rem; font-size: 1rem; padding: 0 0.6rem; }
+  #sound { margin-left: 0.35rem; }
+  /* Always room for four lines, so that the drawing never changes size in the middle of a run. */
+  #caption { font-size: 1.15rem; line-height: 1.15; padding: 0.2rem 0.7rem 0; height: 4.95em; min-height: 0; }
+  #speed legend { position: static; clip-path: none; }
+  /* Letters only: the names are in the captions, and still there for screen readers. */
+  #chain { gap: 0; padding: 0 0.5rem 0.6rem; flex-wrap: nowrap; }
+  #chain span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+  #chain .fired i { text-decoration: line-through; }
+  .controls { gap: 0.35rem; padding-top: 0.5rem; }
+  .run, .order { flex-wrap: wrap; gap: 0.2rem 0.5rem; }
+  #start { width: 100%; height: 3.25rem; }
+  .order { display: grid; grid-template-columns: 1fr auto; }
+  .order .choice { grid-column: 1 / -1; grid-row: 1; justify-content: space-between; }
+  .choice legend { margin-right: 0.3rem; }
+  .choice label { padding: 0 0.35rem; }
+  #invent { height: 2.75rem; font-size: 1.25rem; min-width: 7rem; padding: 0 1.2rem; }
+  .order select { width: 100%; }
+}
+@media (max-width: 24rem) {
+  #level legend { position: absolute; clip-path: inset(50%); }
+  .view button { min-width: 2rem; padding: 0 0.45rem; }
+}
+/* A phone on its side: the drawing, the caption and the start button first, the rest further down. */
+@media (max-height: 30rem) and (orientation: landscape) {
+  body { height: calc(100dvh + 3.1rem); min-height: 22rem; padding: 0.2rem 0.5rem 0.4rem; }
+  header { grid-template-columns: 1fr auto 1fr; padding-bottom: 0.15rem; }
+  #title { grid-area: auto; font-size: 1.1rem; }
+  #caption { font-size: 1.05rem; line-height: 1.15; padding: 0 0.75rem 0.3rem; height: 2.6em; min-height: 0; }
+  #chain { position: absolute; width: 1px; height: 1px; padding: 0; overflow: hidden; clip-path: inset(50%); }
+  .controls { flex-direction: column; align-items: stretch; gap: 0.35rem; padding-top: 0.35rem; }
+  .run, .order { display: flex; flex-wrap: nowrap; justify-content: space-between; }
+  .order .choice { order: 1; }
+  .order #invent { order: 2; }
+  #start, #invent { width: auto; height: 2.5rem; font-size: 1.15rem; min-width: 7rem; }
+  .choice legend { position: absolute; clip-path: inset(50%); }
+}
+@media (prefers-reduced-motion: reduce) {
+  button { transition: none; }
+  button:active:not(:disabled) { transform: none; }
+}

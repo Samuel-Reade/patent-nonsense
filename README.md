@@ -3,8 +3,8 @@
 A website that invents absurdly complicated machines for simple jobs, and proves they work in real 2D physics.
 Working title; under construction.
 
-**Status: milestone 3 of 6.** Twelve parts, six jobs, three levels of ridiculousness, and plain shapes instead of proper
-drawings. Pick a job, press "Invent", and watch it work one out.
+**Status: milestone 4 of 6.** Twelve parts, six jobs, three levels of ridiculousness, drawn as an old patent that comes
+alive. Pick a job, press "Invent", and watch it work one out. Moving parts about, sharing, and the lab view come next.
 
 ```sh
 npm install
@@ -44,6 +44,24 @@ A machine is only accepted if:
 - it works in at least 19 of 20 runs with small disturbances, twice over. Each part moves by up to 1.5 cm, and friction
   and bounce change by up to 10%. The sizes are set in `src/sim/variation.ts`.
 
+## What you see and hear
+
+Everything on the page is worked out from the simulation while it runs. Nothing is filmed or timed in advance.
+
+- **Drawing:** every part draws itself from the same outlines the physics uses, with a seeded pen, so a machine always
+  comes out the same. The heavy line stays at the lower right however a thing turns, as patent draughtsmen drew it. Dust,
+  splashes and squashed balls are decoration: they listen to the simulation and cannot change it.
+- **Captions:** each one is put together from what really set off what, by the same witness the checks use. When a chain
+  breaks, the caption says who missed whom. Screen readers get them at least three and a half seconds apart.
+- **Camera:** it follows the part that is moving and the one it is about to reach. Drag, scroll, pinch, or use the arrow,
+  plus and minus keys to take over, and press Follow or Whole to hand it back.
+- **Sound:** made from scratch in the browser, one recipe for each material, as loud as the knock was hard. Off until
+  you press Sound.
+- **Less movement:** if your device asks for reduced motion, the page shows the whole machine, keeps still, and leaves out
+  the dust. Step by step stops at every part, and the view then jumps once for each step.
+
+`npm run dev`, then `/experiments/drawings/index.html`, shows every drawing on one sheet with the physics outlines in red.
+
 ## Results so far
 
 Twenty seeds for each of the 6 jobs and 3 levels, none ever used for tuning (1,000,040 to 1,000,059), with four searches
@@ -66,6 +84,21 @@ per race:
 - The opening machine survived 1,000 of 1,000 disturbed runs. The 18 that come with the site survived 98.5% to 100% of
   200 each.
 - The page was never busy for more than 44 ms at a time while inventing, and Cancel took 15 ms at most.
+
+The page itself, on the same M4 laptop:
+
+| Smoothness during a run | Median | Slowest twentieth of frames |
+| --- | --- | --- |
+| Laptop, 1440 x 900 at double density | 60 fps | 60 fps |
+| Phone-sized page, processor 4.5 to 4.9 times slower | 60 fps | 60 fps |
+| Phone-sized page, processor 15 to 16 times slower | 30 fps | 30 fps |
+
+- The phone is a pretend one. Its processor is held back but its graphics chip is not, and no real phone has been measured
+  yet.
+- On a low battery Chromium draws every page at 30 fps, this one included.
+- The first load is about 1.4 MB compressed. Pressing Invent for the first time fetches another 1.3 MB.
+- Ten things a visitor might do, such as running a machine from the keyboard alone or taking over the camera, are checked
+  in Chromium, Firefox and WebKit. Pinching is checked in Chromium only.
 
 Known limits: a device with fewer cores races fewer searches, so it waits longer. That has not been measured on a phone
 yet. The slowest of the 360 searches would run into the one-minute limit, and the visitor would get a machine made
@@ -94,6 +127,9 @@ The browser measurements need `npx playwright install` once.
 - `npm run measure:acceptance -- results.json` works out success rate, variety, repeatability, agreement between
   browsers, and whether broken machines are reported at the right step.
 - `npm run measure:speed -- results.json silly` times the page's own inventor in a real browser.
+- `npm run check:page` uses the page as a visitor would, in three browsers. Add a word, such as `sound`, to run only the
+  checks with that word in their names.
+- `npm run measure:smoothness` counts frames during a run, on a laptop-sized page and on a pretend phone.
 - `npm run experiment:determinism` compares exact physics, and a whole search, across repeats, processes, snapshots and
   three browsers.
 - `npm run measure:sturdiness -- 1000` disturbs the opening machine a thousand times and counts what still works.
@@ -107,4 +143,15 @@ which the search uses to pick what to try. `npm run bundle -- results.json` pick
 - `src/inventor/`: the search, the race, the checks and the scoring. Runs in Node.
 - `src/worker/`: runs the searches in the background, so the page stays responsive.
 - `src/machines/`: the machine the page opens with, and one made earlier for each job and level.
-- `src/render/`, `src/ui/`: drawing and controls. They read the simulation and never change it.
+- `src/render/`: the pen, the paper, the camera and the effects. `art/` has one drawing for each part and job.
+- `src/sound/`: a recipe for each material, and what plays them.
+- `src/ui/`: the page, its captions and its controls.
+
+Those last three read the simulation and never change it.
+
+## Credits
+
+- Physics: [Rapier](https://rapier.rs), Apache License 2.0.
+- Lettering: [Old Standard](https://fontsource.org/fonts/old-standard-tt) by the Old Standard Project Authors, SIL Open
+  Font License 1.1. The licence is in `public/licenses/`.
+- The drawings and sounds are made by the code in this repository. There are no other assets.

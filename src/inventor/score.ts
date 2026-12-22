@@ -2,7 +2,7 @@ import type { RunReport } from "../sim/run.ts";
 import type { Machine } from "../sim/machine.ts";
 import { completeSettings, PARTS } from "../sim/parts/index.ts";
 import { seconds } from "../sim/constants.ts";
-import { placeBox, union } from "./geometry.ts";
+import { placeBox, union } from "../sim/geometry.ts";
 import type { Level } from "./levels.ts";
 
 export interface Score {

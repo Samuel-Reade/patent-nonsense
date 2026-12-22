@@ -3,7 +3,7 @@ import { addLatch, latchHinge } from "./latch.ts";
 import { box, definePart } from "./types.ts";
 
 const BALL = 0.13;
-const BORE = BALL + 0.012;
+export const BORE = BALL + 0.012;
 const WALL = 0.05;
 const BARREL = 0.95;
 const STROKE = 0.4;

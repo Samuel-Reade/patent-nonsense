@@ -3,20 +3,20 @@ import { addLatch, latchHinge } from "../parts/latch.ts";
 import { box } from "../parts/types.ts";
 import type { GoalDef } from "./types.ts";
 
-const CLIMB = 14 * DEG;
-const RAIL = 0.75;
+export const CLIMB = 14 * DEG;
+export const RAIL = 0.75;
 const STROKE = 0.45;
 const STIFFNESS = 14;
-const SLED = 0.1;
+export const SLED = 0.1;
 const PADDLE = { reach: 0.52, width: 0.6 };
-const PLANE = { length: 0.5, mass: 0.04 };
+export const PLANE = { length: 0.5, mass: 0.04 };
 /** Metres from the start of the rail that count as a flight. */
 const FLIGHT = 3.4;
 /** Newtons per (m/s)² of lift, at right angles to the flight, and of drag, against it. */
 const LIFT = 0.011;
 const DRAG = 0.0012;
 
-const along = (forward: number, above = 0): Vec => rotate({ x: forward, y: above }, CLIMB);
+export const along = (forward: number, above = 0): Vec => rotate({ x: forward, y: above }, CLIMB);
 const GRIP = { face: along(SLED), pull: CLIMB, reach: 0.35 };
 const hinge = latchHinge(GRIP);
 

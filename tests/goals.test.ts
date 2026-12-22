@@ -1,7 +1,7 @@
 import { beforeAll, describe, expect, test } from "vitest";
 import { GOAL_TYPES, GOALS } from "../src/sim/goals/index.ts";
 import { GOAL } from "../src/sim/builder.ts";
-import { boxContains } from "../src/inventor/geometry.ts";
+import { boxContains } from "../src/sim/geometry.ts";
 import { ticks } from "../src/sim/constants.ts";
 import { loadPhysics } from "../src/sim/physics.ts";
 import { Run } from "../src/sim/run.ts";

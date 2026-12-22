@@ -2,7 +2,7 @@ import { addBalloonAndPin, pinTrigger } from "../parts/balloon.ts";
 import { box } from "../parts/types.ts";
 import type { GoalDef } from "./types.ts";
 
-const RADIUS = 0.45;
+export const RADIUS = 0.45;
 
 /** A big balloon with a sprung pin aimed at it. Origin: middle of the balloon. */
 export const popBalloon: GoalDef = {

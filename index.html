@@ -3,31 +3,54 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="theme-color" content="#f3ead3" />
     <title>Chain Reaction Machine</title>
     <link rel="icon" href="data:," />
   </head>
   <body>
-    <canvas role="img" aria-label="A machine."></canvas>
-    <div class="panel">
-      <button id="start" disabled>Start it</button>
-      <label>Goal <select id="goal"></select></label>
-      <fieldset>
-        <legend>Ridiculousness</legend>
-        <label><input type="radio" name="level" value="sensible" /> Sensible</label>
-        <label><input type="radio" name="level" value="silly" checked /> Silly</label>
-        <label><input type="radio" name="level" value="unreasonable" /> Unreasonable</label>
-      </fieldset>
-      <button id="invent" class="quiet" disabled>Invent</button>
-      <fieldset>
-        <legend>Speed</legend>
-        <label><input type="radio" name="speed" value="0.25" /> Quarter</label>
-        <label><input type="radio" name="speed" value="0.5" /> Half</label>
-        <label><input type="radio" name="speed" value="1" checked /> Full</label>
-      </fieldset>
-      <p id="status" role="status">Loading physics.</p>
-      <p id="idea" aria-hidden="true"></p>
-      <ol id="chain"></ol>
-    </div>
+    <header>
+      <h1>Chain Reaction Machine</h1>
+      <p id="title">Fig. 1</p>
+      <p id="number"></p>
+    </header>
+    <main>
+      <div class="drawing">
+        <canvas tabindex="0" role="img" aria-label="A machine." aria-describedby="how"></canvas>
+        <p id="how" hidden>Arrow keys move the drawing. Plus and minus magnify it.</p>
+        <div class="view" role="group" aria-label="View">
+          <button type="button" id="follow" aria-pressed="true">Follow</button>
+          <button type="button" id="whole" aria-pressed="false">Whole</button>
+          <button type="button" id="nearer" aria-label="Magnify">+</button>
+          <button type="button" id="further" aria-label="Shrink">&minus;</button>
+          <button type="button" id="sound" aria-pressed="false">Sound</button>
+        </div>
+      </div>
+      <p id="caption" aria-hidden="true"></p>
+      <p id="spoken" class="unseen" role="status"></p>
+      <ol id="chain" aria-label="Parts, in order"></ol>
+    </main>
+    <form class="controls" onsubmit="return false">
+      <div class="run">
+        <button type="button" id="start" disabled>Loading</button>
+        <fieldset class="choice" id="speed">
+          <legend>Speed</legend>
+          <label><input type="radio" name="speed" value="0.25" /><span aria-hidden="true">&frac14;</span><span class="unseen">Quarter</span></label>
+          <label><input type="radio" name="speed" value="0.5" /><span aria-hidden="true">&frac12;</span><span class="unseen">Half</span></label>
+          <label><input type="radio" name="speed" value="1" checked /><span>Full</span></label>
+        </fieldset>
+        <label class="tick"><input type="checkbox" id="stepwise" /><span>Step by step</span></label>
+      </div>
+      <div class="order">
+        <label class="job"><span class="unseen">Job</span><select id="goal"></select></label>
+        <fieldset class="choice" id="level">
+          <legend>Ridiculousness</legend>
+          <label><input type="radio" name="level" value="sensible" /><span>Sensible</span></label>
+          <label><input type="radio" name="level" value="silly" checked /><span>Silly</span></label>
+          <label><input type="radio" name="level" value="unreasonable" /><span>Unreasonable</span></label>
+        </fieldset>
+        <button type="button" id="invent" disabled>Invent</button>
+      </div>
+    </form>
     <script type="module" src="/src/ui/main.ts"></script>
   </body>
 </html>

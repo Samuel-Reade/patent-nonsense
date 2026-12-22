@@ -1,13 +1,13 @@
 import { MATERIALS } from "../constants.ts";
 import { box, definePart } from "./types.ts";
 
-const WIDTH = 0.8;
-const DEPTH = 0.5;
+export const WIDTH = 0.8;
+export const DEPTH = 0.5;
 const WALL = 0.05;
 /** Where the counterweight hangs, relative to the bucket. */
-const ACROSS = 0.95;
+export const ACROSS = 0.95;
 /** An arm on the other side, which does the pushing well clear of anything falling past the bucket. */
-const ARM = { reach: 0.95, y: -0.3, foot: -DEPTH - 0.12 };
+export const ARM = { reach: 0.95, y: -0.3, foot: -DEPTH - 0.12 };
 
 /** Rope: a stiff spring that can pull but never push. */
 const STIFFNESS = 5000;
@@ -61,9 +61,6 @@ export const bucket = definePart<"travel" | "counterweight">({
     const weight = b.body("counterweight", weightAt, { material: "tin", layer: "mechanism" }).box(size, size);
     b.slider(pail.id, { x: 0, y: 0 }, { x: 0, y: 1 }, [-travel, 0.05]);
     b.slider(weight.id, weightAt, { x: 0, y: 1 }, [0, travel + 0.05]);
-    const pulley = { x: ACROSS / 2, y: 0.8 };
-    b.string(pail.id, { x: 0, y: 0 }, b.frame, pulley);
-    b.string(weight.id, { x: 0, y: size / 2 }, b.frame, pulley);
     return {
       fired: (view) => view.pose(pail.id).y < -travel * 0.5,
       forces(view) {

@@ -7,9 +7,10 @@ import type { Variation } from "./variation.ts";
 /** Index into a simulation's body table. Survives snapshots, unlike engine objects. */
 export type BodyId = number;
 
-export type Shape =
+type Outline =
   | { readonly kind: "ball"; readonly x: number; readonly y: number; readonly r: number }
   | { readonly kind: "poly"; readonly points: readonly Vec[] };
+export type Shape = Outline & { readonly material: MaterialName };
 
 export interface BodyInfo {
   readonly handle: number;
@@ -30,11 +31,7 @@ export const GOAL = -2;
 export interface Registry {
   readonly bodies: BodyInfo[];
   readonly bodyOfCollider: Map<number, BodyId>;
-  readonly strings: StringInfo[];
 }
-
-/** A string or rope between points on two bodies, for drawing. */
-export interface StringInfo { readonly a: BodyId; readonly from: Vec; readonly b: BodyId; readonly to: Vec }
 
 /**
  * Machines are drawn flat but built in layers, like clockwork on a backboard.
@@ -130,12 +127,6 @@ export class PartBuilder {
   tie(a: BodyId, from: Vec, b: BodyId, to: Vec, length: number): void {
     this.world.createImpulseJoint(
       RAPIER.JointData.rope(length, this.mirror(from), this.mirror(to)), this.rigid(a), this.rigid(b), true);
-    this.string(a, from, b, to);
-  }
-
-  /** Notes where a string runs, for drawing. Does nothing by itself. */
-  string(a: BodyId, from: Vec, b: BodyId, to: Vec): void {
-    this.registry.strings.push({ a, from: this.mirror(from), b, to: this.mirror(to) });
   }
 
   mirror(v: Vec): Vec {
@@ -146,7 +137,7 @@ export class PartBuilder {
     return angle * this.sign;
   }
 
-  attach(id: BodyId, desc: ColliderDesc, material: MaterialName, layer: Layer, shape: Shape, mass?: number): void {
+  attach(id: BodyId, desc: ColliderDesc, material: MaterialName, layer: Layer, shape: Outline, mass?: number): void {
     const { density, friction, bounce } = MATERIALS[material];
     const { Min, Average } = RAPIER.CoefficientCombineRule;
     const info = this.registry.bodies[id]!;
@@ -162,7 +153,7 @@ export class PartBuilder {
     if (mass !== undefined) desc.setMass(mass);
     const collider = this.world.createCollider(desc, this.world.getRigidBody(info.handle));
     this.registry.bodyOfCollider.set(collider.handle, id);
-    info.shapes.push(shape);
+    info.shapes.push({ ...shape, material });
   }
 
   private join(data: JointData, id: BodyId): ImpulseJoint {

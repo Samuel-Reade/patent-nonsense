@@ -2,11 +2,11 @@ import type { BodyId, PartBuilder } from "../builder.ts";
 import type { Vec } from "../math.ts";
 import { box, definePart, type Pop } from "./types.ts";
 
-const WEIGHT = 0.1;
+export const WEIGHT = 0.1;
 /** How far the weight has dropped once it is certainly on its way. */
 const FALL = 0.3;
 /** The pin: how far its tip stands off, how far it can travel, and how long it is. */
-const GAP = 0.08;
+export const GAP = 0.08;
 const TRAVEL = 0.22;
 const PIN = 0.42;
 const PLATE = 0.44;
@@ -43,7 +43,7 @@ export const balloon = definePart<"string">({
   },
 });
 
-const RADIUS = 0.35;
+export const RADIUS = 0.35;
 
 export const pinTrigger = (radius: number) => {
   const plate = -radius - GAP - PIN;

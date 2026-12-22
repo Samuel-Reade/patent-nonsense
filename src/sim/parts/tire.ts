@@ -1,7 +1,7 @@
 import { DEG, rotate, type Vec } from "../math.ts";
 import { box, definePart } from "./types.ts";
 
-const RADIUS = 0.34;
+export const RADIUS = 0.34;
 /** Half-width and depth of the dip the tire waits in. */
 const DIP = 0.1;
 const DEPTH = 0.005;
