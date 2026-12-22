@@ -17,6 +17,7 @@
       <div class="drawing">
         <canvas tabindex="0" role="img" aria-label="A machine." aria-describedby="how"></canvas>
         <p id="how" hidden>Arrow keys move the drawing. Plus and minus magnify it.</p>
+        <p id="how-to-tinker" hidden>N and P pick the next part and the one before. Arrow keys then move it, or with Shift move it a little. Square brackets turn it. Delete takes it out, Control Z undoes, and Escape lets go.</p>
         <div class="view" role="group" aria-label="View">
           <button type="button" id="follow" aria-pressed="true">Follow</button>
           <button type="button" id="whole" aria-pressed="false">Whole</button>
@@ -25,6 +26,17 @@
           <button type="button" id="sound" aria-pressed="false">Sound</button>
         </div>
       </div>
+      <div class="tools" role="group" aria-label="This machine">
+        <button type="button" id="tinker" aria-pressed="false">Tinker</button>
+        <button type="button" id="fix">Fix it</button>
+        <button type="button" id="look" class="idle" aria-pressed="false" aria-controls="inside">Look inside</button>
+        <button type="button" id="share" class="idle">Share</button>
+        <button type="button" id="left" class="busy" aria-label="Turn left">&#8634;</button>
+        <button type="button" id="right" class="busy" aria-label="Turn right">&#8635;</button>
+        <button type="button" id="remove" class="busy">Delete</button>
+        <button type="button" id="undo" class="busy">Undo</button>
+      </div>
+      <section id="inside" aria-label="Inside the machine" tabindex="0" hidden></section>
       <p id="caption" aria-hidden="true"></p>
       <p id="spoken" class="unseen" role="status"></p>
       <ol id="chain" aria-label="Parts, in order"></ol>
@@ -51,6 +63,13 @@
         <button type="button" id="invent" disabled>Invent</button>
       </div>
     </form>
+    <dialog id="link" aria-labelledby="link-title">
+      <form method="dialog">
+        <label id="link-title" for="address">This browser would not copy the link, so here it is.</label>
+        <input id="address" readonly />
+        <button>Close</button>
+      </form>
+    </dialog>
     <script type="module" src="/src/ui/main.ts"></script>
   </body>
 </html>

@@ -1,10 +1,16 @@
 import type { BodyInfo, Shape } from "./builder.ts";
 import type { Placement } from "./machine.ts";
-import { rotate, type Vec } from "./math.ts";
+import { DEG, rotate, type Vec } from "./math.ts";
 import type { Box } from "./parts/types.ts";
 
-/** Invented parts always stand upright, so placing a box only mirrors and moves it. */
-export function placeBox({ min, max }: Box, { x, y, flip }: Placement): Box {
+/** Mirrors, turns and moves a box. One that is turned grows to stay square with the page. */
+export function placeBox({ min, max }: Box, { x, y, flip, tilt }: Placement): Box {
+  if (tilt) {
+    const upright = placeBox({ min, max }, { x: 0, y: 0, ...(flip && { flip }) });
+    const corners = [upright.min, upright.max, { x: upright.min.x, y: upright.max.y }, { x: upright.max.x, y: upright.min.y }]
+      .map((corner) => rotate(corner, tilt * DEG)).map((corner) => ({ min: corner, max: corner }));
+    return placeBox(corners.reduce(union), { x, y });
+  }
   return flip
     ? { min: { x: x - max.x, y: y + min.y }, max: { x: x - min.x, y: y + max.y } }
     : { min: { x: x + min.x, y: y + min.y }, max: { x: x + max.x, y: y + max.y } };
@@ -16,13 +22,14 @@ export const boxesOverlap = (a: Box, b: Box, margin = 0): boolean =>
 export const boxContains = (b: Box, p: Vec, margin = 0): boolean =>
   p.x > b.min.x - margin && p.x < b.max.x + margin && p.y > b.min.y - margin && p.y < b.max.y + margin;
 
+/** The smallest box round two others. */
 export const union = (a: Box, b: Box): Box => ({
   min: { x: Math.min(a.min.x, b.min.x), y: Math.min(a.min.y, b.min.y) },
   max: { x: Math.max(a.max.x, b.max.x), y: Math.max(a.max.y, b.max.y) },
 });
 
 /** A shape in world position: a polygon, or a point with a radius. */
-interface Outline { readonly points: readonly Vec[]; readonly radius: number }
+export interface Outline { readonly points: readonly Vec[]; readonly radius: number }
 
 export function restingOutlines({ rest, shapes }: BodyInfo): Outline[] {
   const place = (p: Vec): Vec => {

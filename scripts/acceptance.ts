@@ -1,7 +1,8 @@
 /**
  * Works out the acceptance figures from inventions saved by measure-invention.ts:
- * success rate and speed, variety, repeatability, agreement between browsers,
- * and whether broken machines are reported as broken, at the right step.
+ * success rate and speed, variety, repeatability, whether machines sent as links
+ * work in every browser, and whether broken machines are reported as broken, at
+ * the right step. Mending has a script of its own, measure-repair.ts.
  *
  * Usage: tsx scripts/acceptance.ts <results.json> [processes]
  */
@@ -13,6 +14,7 @@ import { LEVEL_NAMES } from "../src/inventor/levels.ts";
 import { fingerprint } from "../src/sim/fingerprint.ts";
 import { GOAL_TYPES } from "../src/sim/goals/index.ts";
 import type { Machine } from "../src/sim/machine.ts";
+import { encode } from "../src/share/link.ts";
 import { createRandom } from "../src/sim/math.ts";
 import { loadPhysics } from "../src/sim/physics.ts";
 import { firedInOrder, lastWorkingStep } from "../src/sim/run.ts";
@@ -96,25 +98,26 @@ if (args[0] === "--child") {
   row("6  broken machines reported, at the right step", `${broken.filter((r) => r.right).length} of ${broken.length}`);
   for (const r of broken) if (!r.right) console.log("     ", r.note);
 
-  const shared = of("shared"), machines = jobs.flatMap((j) => (j.kind === "shared" ? [j.machine] : []));
+  const shared = of("shared"), links = jobs.flatMap((j) => (j.kind === "shared" ? [encode(j.machine)] : []));
   const server = await createServer({ root: fileURLToPath(new URL("..", import.meta.url)), logLevel: "error", server: { port: 5198 } });
   await server.listen();
+  row("4  longest link", `${Math.max(...links.map((link) => link.length))} characters after the #`);
   for (const name of Object.keys(engines) as EngineName[]) {
     const seen = await withBrowser(name, async (browser) => {
       const page = await blankPage(browser, 5198);
-      return page.evaluate(async (machines) => {
+      return page.evaluate(async (links) => {
         const load = (path: string) => import(/* @vite-ignore */ path);
-        const [{ loadPhysics }, { fingerprint }, { play }, { firedInOrder }] = await Promise.all(
-          ["/src/sim/physics.ts", "/src/sim/fingerprint.ts", "/src/inventor/checks.ts", "/src/sim/run.ts"].map(load));
+        const [{ loadPhysics }, { fingerprint }, { play }, { firedInOrder }, { decode }] = await Promise.all(
+          ["/src/sim/physics.ts", "/src/sim/fingerprint.ts", "/src/inventor/checks.ts", "/src/sim/run.ts", "/src/share/link.ts"].map(load));
         await loadPhysics();
-        return machines.map((machine) => {
-          const report = play(machine);
+        return links.map((link) => {
+          const { machine } = decode(link), report = play(machine);
           return { hash: fingerprint(machine) as string, right: firedInOrder(report) as boolean };
         });
-      }, machines);
+      }, links);
     });
     const good = seen.filter((s) => s.right).length, same = seen.filter((s, i) => s.hash === shared[i]!.hash).length;
-    row(`4  ${name}: goal reached, and same state as in Node`, `${good} of ${machines.length}, ${same} of ${machines.length}`);
+    row(`4  ${name}: links that work, and end just as in Node`, `${good} of ${links.length}, ${same} of ${links.length}`);
   }
   await server.close();
 }

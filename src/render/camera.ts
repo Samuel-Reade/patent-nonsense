@@ -37,6 +37,12 @@ export class Camera {
     return { x: area.x + area.width / 2, y: area.y + (area.height + this.covered / zoom) / 2, zoom };
   }
 
+  /** The place in the world that is under a point in the window. */
+  worldAt({ x, y }: Vec): Vec {
+    const { view, size } = this;
+    return { x: view.x + (x - size.width / 2) / view.zoom, y: view.y - (y - size.height / 2) / view.zoom };
+  }
+
   get overview(): View { return this.fit(this.whole); }
 
   /**

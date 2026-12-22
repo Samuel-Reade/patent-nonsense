@@ -23,6 +23,8 @@ export interface Order {
 export interface Tried {
   readonly parts: readonly PartPlacement[];
   readonly goal?: Machine["goal"];
+  /** Place in the order of whatever is new, the goal coming last. The newest thing, unless told otherwise. */
+  readonly step?: number;
   readonly outcome: "kept" | Refusal | FailedCheck | "accepted";
 }
 
@@ -245,7 +247,7 @@ function promiseOf({ parts, firedAt, parent }: Sketch, target: number, { pace, b
 }
 
 /** Parts that a prod from a finger is enough to set off. */
-const STARTERS: readonly PartType[] = ["dominoes", "marble", "boot", "launcher"];
+export const STARTERS: readonly PartType[] = ["dominoes", "marble", "boot", "launcher"];
 
 /** Picks what should come next: something the last part is good at setting off, preferring parts not yet used. */
 function nextType(

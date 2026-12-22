@@ -35,6 +35,12 @@ export interface Scene {
   readonly pencilled?: number;
   /** ... and has been rejected. */
   readonly crossedOut?: boolean;
+  /** Things to show the solid shapes of, exactly as the physics has them. */
+  readonly outlined?: ReadonlySet<number> | "everything";
+  /** Whatever is outlined is on top of something else. */
+  readonly clashing?: boolean;
+  /** A handle, and the point that it turns something about. */
+  readonly handle?: { readonly at: Vec; readonly from: Vec };
 }
 
 /** Middle of the view, in metres, and pixels to the metre. */
@@ -93,7 +99,9 @@ export class Painter {
       this.live(scene, owner, "front");
     }
     if (scene.effects) this.stamp(scene.effects.map(toStamp), { x: 0, y: 0, angle: 0, flip: false });
+    if (scene.outlined) this.outline(scene, scene.outlined);
     this.drawLabels(scene, view.zoom);
+    if (scene.handle) this.drawHandle(scene.handle);
     if (scene.crossedOut && scene.pencilled !== undefined) this.crossOut(scene, scene.pencilled);
     g.globalAlpha = 1;
   }
@@ -226,6 +234,64 @@ export class Painter {
     g.rotate(way);
     g.scale(1 - amount, 1 + amount * 0.6);
     g.rotate(-way);
+  }
+
+  /** The shapes that the physics works with, in red over the drawing. */
+  private outline({ bodies, poses, popped, clashing }: Scene, wanted: ReadonlySet<number> | "everything"): void {
+    const { g } = this;
+    g.strokeStyle = g.fillStyle = RED;
+    bodies.forEach(({ part, shapes }, id) => {
+      if (popped?.has(id) || part === STARTER || (wanted !== "everything" && !wanted.has(part))) return;
+      this.place({ ...poses[id]!, flip: false });
+      g.lineWidth = (1.5 * this.density) / this.scale;
+      g.beginPath();
+      for (const shape of shapes) {
+        if (shape.kind === "ball") {
+          g.moveTo(shape.x + shape.r, shape.y);
+          g.arc(shape.x, shape.y, shape.r, 0, 2 * Math.PI);
+          // A spoke, to show how a ball is turning.
+          g.moveTo(shape.x, shape.y);
+          g.lineTo(shape.x + shape.r, shape.y);
+        } else {
+          shape.points.forEach(({ x, y }, i) => (i === 0 ? g.moveTo(x, y) : g.lineTo(x, y)));
+          g.closePath();
+        }
+      }
+      g.globalAlpha = clashing ? 0.35 : 0.12;
+      g.fill();
+      g.globalAlpha = 1;
+      g.stroke();
+    });
+  }
+
+  private drawHandle({ at, from }: NonNullable<Scene["handle"]>): void {
+    const { g } = this, pixel = this.density / this.scale;
+    this.place({ x: 0, y: 0, angle: 0, flip: false });
+    g.globalAlpha = 1;
+    g.strokeStyle = RED;
+    g.lineWidth = 1.5 * pixel;
+    g.setLineDash([4 * pixel, 4 * pixel]);
+    g.beginPath();
+    g.moveTo(from.x, from.y);
+    g.lineTo(at.x, at.y);
+    g.stroke();
+    g.setLineDash([]);
+    g.fillStyle = PAPER;
+    g.beginPath();
+    g.arc(at.x, at.y, 9 * pixel, 0, 2 * Math.PI);
+    g.fill();
+    g.stroke();
+    // An arrow going most of the way round, to say what the handle does.
+    const r = 4.6 * pixel, from0 = 0.9, to0 = 5.9, tip = { x: at.x + r * Math.cos(to0), y: at.y + r * Math.sin(to0) };
+    g.beginPath();
+    g.arc(at.x, at.y, r, from0, to0 - 0.35);
+    g.stroke();
+    g.fillStyle = RED;
+    g.beginPath();
+    g.moveTo(tip.x + 2.6 * pixel, tip.y - 1.4 * pixel);
+    g.lineTo(tip.x - 3.4 * pixel, tip.y - 0.6 * pixel);
+    g.lineTo(tip.x + 0.6 * pixel, tip.y + 3.4 * pixel);
+    g.fill();
   }
 
   private drawLabels({ labels = [], lit }: Scene, zoom: number): void {

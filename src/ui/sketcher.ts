@@ -25,12 +25,12 @@ export class Sketcher implements Act {
   advance(elapsed: number): boolean {
     this.shown += elapsed;
     if (this.latest && this.shown >= LINGER) {
-      const { parts, goal, outcome } = this.latest;
+      const { parts, goal, outcome, step = goal ? parts.length : parts.length - 1 } = this.latest;
       const machine = { parts, ...(goal && { goal }) }, sim = Simulation.build(machine, { start: "none" });
       const fine = outcome === "kept" || outcome === "accepted";
       this.picture = {
         machine, bodies: sim.bodies, poses: sim.bodies.map((_, id) => sim.pose(id)), time: 0,
-        ...(outcome !== "accepted" && { pencilled: goal ? GOAL : parts.length - 1 }), crossedOut: !fine,
+        ...(outcome !== "accepted" && { pencilled: step === parts.length ? GOAL : step }), crossedOut: !fine,
       };
       sim.free();
       const now = frameOf(this.picture.bodies, 0.7);

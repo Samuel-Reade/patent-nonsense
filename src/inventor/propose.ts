@@ -85,28 +85,41 @@ export function proposeGoal(type: GoalType, path: Path, random: Random): Proposa
   return spot && { item: { type, ...spot.place }, due: spot.due };
 }
 
-function aim(trigger: Trigger, { points, flies, mass }: Path, random: Random) {
-  if (mass < (trigger.minMass ?? 0)) return undefined;
-  const needed = flies && trigger.kind !== "load" ? trigger.minEnergy * FEEBLE : 0;
+function aim(trigger: Trigger, path: Path, random: Random) {
   const { min, max } = trigger.zone;
   // Half of how wide the zone is to something coming the right way.
   const tolerance = (Math.abs(trigger.direction.x) * (max.y - min.y) + Math.abs(trigger.direction.y) * (max.x - min.x)) / 2;
-  const good = points.filter(({ velocity: v, energy, spread }) => {
-    const speed = Math.sqrt(v.x * v.x + v.y * v.y);
-    if (speed < 0.2 || energy < needed || spread > tolerance) return false;
-    return alignment({ x: v.x / speed, y: v.y / speed }, trigger) > AIM[trigger.kind];
-  });
+  // Blows can come from either side, because the part can be mirrored to face them.
+  const facing = trigger.direction.x < 0 ? -1 : 1;
+  const good = path.points.filter(({ velocity: v, energy, spread }) =>
+    spread <= tolerance && strikes(trigger, path, energy, { x: Math.abs(v.x) * facing, y: v.y }));
   if (good.length === 0) return undefined;
   const { at, velocity, tick } = good[Math.floor(random() * good.length)]!;
   const flip = trigger.direction.x === 0 ? random() < 0.5 : velocity.x * trigger.direction.x < 0;
-  // Something flying is sent through the middle of the zone. Something still
-  // attached may stop short, so it is met at the zone's far side, at the part itself.
-  const middle = { x: (min.x + max.x) / 2, y: (min.y + max.y) / 2 };
-  if (!flies && trigger.kind === "push") middle.x = trigger.direction.x > 0 ? max.x - TOUCH : min.x + TOUCH;
-  if (!flies && trigger.kind !== "push") middle.y = min.y + TOUCH;
+  const spot = sweetSpot(trigger, path.flies);
   // Whole centimetres, so that a machine survives being written down.
-  const place = { x: round(at.x - (flip ? -middle.x : middle.x), 100), y: round(at.y - middle.y, 100), flip };
+  const place = { x: round(at.x - (flip ? -spot.x : spot.x), 100), y: round(at.y - spot.y, 100), flip };
   return { place, due: tick };
+}
+
+/** Whether something moving like this, in the part's own frame, might set the part off if it hit the right place. */
+export function strikes(trigger: Trigger, { flies, mass }: Pick<Path, "flies" | "mass">, energy: number, velocity: Vec): boolean {
+  const speed = Math.sqrt(velocity.x * velocity.x + velocity.y * velocity.y);
+  if (mass < (trigger.minMass ?? 0) || speed < 0.2) return false;
+  if (flies && trigger.kind !== "load" && energy < trigger.minEnergy * FEEBLE) return false;
+  const { x, y } = trigger.direction;
+  return (velocity.x / speed) * x + (velocity.y / speed) * y > AIM[trigger.kind];
+}
+
+/**
+ * Where in its zone a trigger is best struck. Something flying is sent through
+ * the middle. Something still attached may stop short, so it is met at the
+ * zone's far side, at the part itself.
+ */
+export function sweetSpot({ zone: { min, max }, kind, direction }: Trigger, flies: boolean): Vec {
+  const middle = { x: (min.x + max.x) / 2, y: (min.y + max.y) / 2 };
+  if (flies) return middle;
+  return kind === "push" ? { x: direction.x > 0 ? max.x - TOUCH : min.x + TOUCH, y: middle.y } : { x: middle.x, y: min.y + TOUCH };
 }
 
 const round = (value: number, per: number): number => Math.round(value * per) / per;

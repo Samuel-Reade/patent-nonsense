@@ -6,7 +6,7 @@ import { seconds } from "../src/sim/constants.ts";
 import { GOAL_TYPES } from "../src/sim/goals/index.ts";
 import type { Machine } from "../src/sim/machine.ts";
 import { loadPhysics } from "../src/sim/physics.ts";
-import { brokenAt, runMachine, type RunReport } from "../src/sim/run.ts";
+import { brokenAt, resultOf, runMachine, type RunReport } from "../src/sim/run.ts";
 import { Announcer } from "../src/ui/announcer.ts";
 import { Narrator } from "../src/ui/captions.ts";
 
@@ -18,7 +18,7 @@ function story(machine: Machine, report: RunReport): string[] {
   const events = [...report.steps.map((s, part) => ({ part, ...s })), { part: GOAL, stirred: report.contacts.length ? report.goalTick : undefined, cause: report.goalCause }]
     .filter((e) => e.stirred !== undefined && e.cause !== undefined).sort((a, b) => a.stirred! - b.stirred!);
   const told = events.map((e) => narrator.tell({ kind: "stirred", part: e.part, cause: e.cause! }, seconds(e.stirred!)));
-  told.push(narrator.tell(report.reached ? { kind: "reached" } : { kind: "failed", report }, 60));
+  told.push(narrator.tell({ kind: report.reached ? "reached" : "failed", report }, 60));
   return told;
 }
 
@@ -63,6 +63,19 @@ describe("captions", () => {
       expect(text).toContain("missed");
       expect(text).toContain(`(${String.fromCharCode(65 + broken)}). The chain stops there.`);
     }
+  });
+
+  test("do not call it a success when a part was left out, or set off by the wrong one", () => {
+    const beside = (by: number) => ({ ...firstBell, parts: firstBell.parts.map((p, i) => (i === 3 ? { ...p, x: Math.round((p.x - by) * 100) / 100 } : p)) });
+    // Really run. The tire gets past the seesaw and lands on the launcher by itself.
+    const skipped = runMachine(beside(1.2)), pushed = runMachine(beside(1));
+    expect([skipped.reached, pushed.reached]).toEqual([true, true]);
+    expect([resultOf(skipped), resultOf(pushed), resultOf(runMachine(firstBell)), resultOf(runMachine(beside(3)))]).toEqual(["some other way", "some other way", "as drawn", "not at all"]);
+    expect(story(beside(1.2), skipped).at(-1)).toMatch(/ The job gets done, but seesaw \(D\) had no part in it\.$/);
+    expect(story(beside(1), pushed).at(-1)).toMatch(/ The job gets done, but seesaw \(D\) never did its part\.$/);
+    const steps = firstBell.parts.map((_, i) => ({ stirred: i, cause: i === 0 ? "start" as const : i === 4 ? 2 : i - 1, fired: i }));
+    expect(new Narrator(firstBell).tell({ kind: "reached", report: { steps, goalCause: 6, reached: true } }, 0))
+      .toMatch(/ The job gets done, but out of order: tire \(C\) set off spring launcher \(E\)\.$/);
   });
 
   test("own up when something goes off by itself or out of turn", () => {

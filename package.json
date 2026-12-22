@@ -29,6 +29,7 @@
     "measure:sturdiness": "tsx scripts/measure-sturdiness.ts",
     "measure:invention": "tsx scripts/measure-invention.ts",
     "measure:speed": "tsx scripts/measure-speed.ts",
+    "measure:repair": "tsx scripts/measure-repair.ts",
     "measure:handoffs": "tsx scripts/measure-handoffs.ts",
     "measure:smoothness": "tsx scripts/measure-smoothness.ts",
     "measure:acceptance": "tsx scripts/acceptance.ts",

@@ -33,9 +33,10 @@ const fail = (failed: FailedCheck, detail: string, broke?: number): Verdict =>
 /**
  * Puts a machine through every check, cheapest first and always from a standing
  * start, stopping at the first failure. Pauses after each run, so that whoever
- * is waiting can do something else, or give up.
+ * is waiting can do something else, or give up. A machine that somebody has been
+ * tinkering with may be of any length: how short to make it is up to them.
  */
-export function* checking(machine: Machine): Generator<Record<never, never>, Verdict> {
+export function* checking(machine: Machine, { anyLength = false } = {}): Generator<Record<never, never>, Verdict> {
   const report = play(machine);
   yield {};
   const broke = brokenAt(report);
@@ -43,7 +44,7 @@ export function* checking(machine: Machine): Generator<Record<never, never>, Ver
   if (broke !== undefined) return fail("order", report.steps.map((s) => String(s.cause)).join(" ") + ` goal ${report.goalCause}`, broke);
   const [shortest, longest] = REQUIRED.duration;
   const time = seconds(report.goalTick!), pause = seconds(report.longestPause);
-  if (time < shortest || time > longest) return fail("watchable", `${time.toFixed(1)} s long`);
+  if ((time < shortest && !anyLength) || time > longest) return fail("watchable", `${time.toFixed(1)} s long`);
   if (pause > REQUIRED.longestPause) return fail("watchable", `${pause.toFixed(1)} s pause`);
 
   const idle = play(machine, { start: "none" }, ticks(REQUIRED.idleSeconds), false);
@@ -80,11 +81,24 @@ export function* checking(machine: Machine): Generator<Record<never, never>, Ver
 }
 
 /** Runs every check without stopping. */
-export function checkMachine(machine: Machine): Verdict {
-  const check = checking(machine);
+export function checkMachine(machine: Machine, rules?: { readonly anyLength?: boolean }): Verdict {
+  const check = checking(machine, rules);
   for (;;) {
     const next = check.next();
     if (next.done) return next.value;
+  }
+}
+
+/**
+ * Looks into a machine, whether it works or not: one run left alone, to see what
+ * sets off what, and then every disturbed run of the sturdiness check.
+ */
+export function* inspecting(machine: Machine): Generator<{ readonly report: RunReport } | { readonly worked: boolean }> {
+  const report = play(machine);
+  yield { report };
+  const limit = report.reached ? report.goalTick! + GRACE : undefined;
+  for (let i = 0; i < REQUIRED.sturdySets * REQUIRED.sturdyRuns; i++) {
+    yield { worked: brokenAt(play(machine, { variation: randomVariation(i) }, limit)) === undefined };
   }
 }
 

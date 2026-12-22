@@ -4,13 +4,14 @@ import type { PartType } from "../sim/parts/index.ts";
 import { brokenAt, type Cause, type RunReport } from "../sim/run.ts";
 import { GOAL } from "../sim/builder.ts";
 import { letterOf } from "../render/labels.ts";
+import type { Change } from "../inventor/repair.ts";
+import type { Edit } from "./workbench.ts";
 
 /** Something that really happened in a run, as the witness saw it. The goal counts as part GOAL. */
 export type Event =
   | { readonly kind: "stirred"; readonly part: number; readonly cause: Cause }
   | { readonly kind: "switched on"; readonly part: number }
-  | { readonly kind: "reached" }
-  | { readonly kind: "failed"; readonly report: Pick<RunReport, "steps" | "goalCause" | "reached"> };
+  | { readonly kind: "reached" | "failed"; readonly report: Pick<RunReport, "steps" | "goalCause" | "reached"> };
 
 interface Words {
   readonly name: string;
@@ -52,7 +53,41 @@ const GOAL_WORDS: Readonly<Record<GoalType, {
 /** What the machine is for, as the heading of the drawing. */
 export const titleOf = (goal: GoalType): string => GOAL_WORDS[goal].title;
 
-const COUNT = ["no", "one", "two", "three", "four", "five", "six", "seven", "eight", "nine", "ten", "eleven", "twelve", "thirteen", "fourteen", "fifteen"];
+/** A part with its letter, or whatever has to be hit in the end. */
+export const nameOf = ({ parts, goal }: Machine, part: number): string =>
+  part === GOAL || part === parts.length ? GOAL_WORDS[goal.type].target : `${PART_WORDS[parts[part]!.type].name} (${letterOf(part)})`;
+
+const the = (machine: Machine, part: number): string => nameOf(machine, part).replace(/^(the )?/, "the ");
+const metres = (distance: number): string => `${Math.abs(distance).toFixed(2)} m`;
+
+/** What the visitor has just done to a machine, which is given as it is now. */
+export function tellOfEdit(edit: Edit, machine: Machine, selected: number | undefined): string {
+  if (edit.did === "moved") {
+    const { x, y } = edit.by;
+    const ways = [...(Math.abs(x) > 0.004 ? [`${metres(x)} ${x < 0 ? "left" : "right"}`] : []), ...(Math.abs(y) > 0.004 ? [`${metres(y)} ${y < 0 ? "down" : "up"}`] : [])];
+    return `Moved ${the(machine, edit.piece)} ${ways.join(" and ")}.`;
+  }
+  if (edit.did === "turned") return edit.to === 0 ? `Stood ${the(machine, edit.piece)} upright.` : `Turned ${the(machine, edit.piece)} to ${Math.abs(edit.to)}° ${edit.to > 0 ? "left" : "right"}.`;
+  if (edit.did === "removed") return `Took out the ${PART_WORDS[edit.part.type].name}. ${edit.piece < machine.parts.length ? "Everything after it has a new letter." : ""}`.trim();
+  if (edit.did === "no room") return "There is no room for it there.";
+  if (edit.did === "last part") return "That is the last part. Without it there is no machine.";
+  if (edit.did === "not the goal") return `Not ${GOAL_WORDS[machine.goal.type].target}. It is the point of the whole thing.`;
+  if (edit.did === "undone") return "Undone.";
+  if (edit.did === "nothing left to undo") return "There is nothing left to undo.";
+  return selected === undefined ? "Pick something to move, turn or take out." : `${sentence(the(machine, selected))}. Drag it, or turn it by its handle.`;
+}
+
+/** What was done to mend a machine. */
+export function tellOfMending(changes: readonly Change[], machine: Machine): string {
+  if (changes.length === 0) return "There is nothing to fix. It works.";
+  const deeds = changes.map(({ did, step }) => did === "moved" ? `moving ${the(machine, step)}`
+    : did === "added" ? `adding a ${nameOf(machine, step)}`
+    : did === "swapped" ? `putting in a ${nameOf(machine, step)} instead`
+    : `sliding everything from ${the(machine, step)} onwards`);
+  return `Mended by ${deeds.length > 1 ? `${deeds.slice(0, -1).join(", ")} and ${deeds.at(-1)}` : deeds[0]}. Nothing else was touched.`;
+}
+
+const COUNT = ["no", "one", "two", "three", "four", "five", "six", "seven", "eight", "nine", "ten", "eleven", "twelve", "thirteen", "fourteen", "fifteen", "sixteen", "seventeen", "eighteen", "nineteen", "twenty"];
 
 /** Seconds within which one thing leading to another still belongs in the same sentence. */
 const SAME_BREATH = 2.4;
@@ -69,11 +104,12 @@ export class Narrator {
   private readonly start: number;
   private last: { readonly part: number; readonly at: number; readonly clauses: number } | undefined;
 
-  constructor(private readonly machine: Machine) {
+  /** `opening` is for machines about which less can be said for certain. */
+  constructor(private readonly machine: Machine, opening?: string) {
     // The same machine always tells the same story, but different ones start with different words.
     this.start = Math.abs(machine.parts.reduce((sum, p) => sum + Math.round(p.x * 100) * 3 + Math.round(p.y * 100), machine.parts.length));
     const steps = machine.parts.length;
-    this.text = `${sentence(COUNT[steps] ?? String(steps))} steps, every one of them necessary.`;
+    this.text = opening ?? `${sentence(COUNT[steps] ?? String(steps))} steps, every one of them necessary.`;
   }
 
   /** `now` is in seconds of the visitor's own time, since it is they who have to read it. */
@@ -95,7 +131,8 @@ export class Narrator {
       // An aside ends the sentence. Whatever comes next starts a new one.
       this.last = undefined;
     } else if (event.kind === "reached") {
-      this.text += ` ${this.pick("done", GOAL_WORDS[machine.goal.type].done)}`;
+      const but = this.butHow(event.report);
+      this.text += ` ${but ? `The job gets done, but ${but}.` : this.pick("done", GOAL_WORDS[machine.goal.type].done)}`;
     } else {
       this.text = this.explain(event.report);
     }
@@ -112,13 +149,22 @@ export class Narrator {
     const expected = broken === 0 ? "start" : broken - 1;
     if (cause === undefined) return `${sentence(before)} missed ${target}. The chain stops there.`;
     if (cause !== expected) return `${sentence(target)} was set off out of turn${typeof cause === "number" ? ` by ${this.name(cause)}` : ""}. That does not count.`;
-    return `${sentence(before)} reached ${target}, but not firmly enough. The chain stops there.`;
+    // A part may have been hit too gently, or have had something in its way. From here there is no telling which.
+    return atGoal ? `${sentence(before)} reached ${target}, but not firmly enough. The chain stops there.` : `${sentence(target)} was set off, but never finished its job. The chain stops there.`;
   }
 
-  private name(part: number): string {
-    if (part === GOAL) return GOAL_WORDS[this.machine.goal.type].target;
-    return `${PART_WORDS[this.machine.parts[part]!.type].name} (${letterOf(part)})`;
+  /** What was not as drawn, although the goal was reached. Undefined if everything was. */
+  private butHow(report: Pick<RunReport, "steps" | "goalCause" | "reached">): string | undefined {
+    const broken = brokenAt(report), atGoal = broken === this.machine.parts.length;
+    if (broken === undefined) return undefined;
+    const target = this.name(atGoal ? GOAL : broken), cause = atGoal ? report.goalCause : report.steps[broken]!.cause;
+    if (cause === undefined) return `${target} had no part in it`;
+    // Set off as it should be, but something else got there before it.
+    if (cause === broken - 1) return `${target} never did its part`;
+    return `out of order: ${typeof cause === "number" ? `${this.name(cause)} set off ${target}` : `${target} went off by itself`}`;
   }
+
+  private name(part: number): string { return nameOf(this.machine, part); }
 
   /** Works through the choices in turn, so that nothing is said twice before everything has been said once. */
   private pick(subject: string, choices: readonly string[]): string {

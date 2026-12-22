@@ -69,10 +69,14 @@ if (args[0] === "--child") {
 } else {
   const [goals = "all", levels = "all", first = "0", count = "2", processes = "4", file, families = String(MOST_FAMILIES)] = args;
   const wanted = [goals, levels, first, count, families];
-  const outcomes = await pool<Outcome>(fileURLToPath(import.meta.url), jobsOf(wanted).length, wanted, Number(processes), 1, ({ goal, level, seed, steps, tally, parts, recheck }) => {
+  const sofar: Outcome[] = [];
+  const outcomes = await pool<Outcome>(fileURLToPath(import.meta.url), jobsOf(wanted).length, wanted, Number(processes), 1, (outcome) => {
+    const { goal, level, seed, steps, tally, parts, recheck } = outcome;
+    sofar.push(outcome);
+    // Saved as they come in, so that stopping early loses nothing.
+    if (file) writeFileSync(file, JSON.stringify(sofar));
     console.log(`${level} ${goal} ${seed}: ${parts ? `${parts.split(" ").length} steps, recheck ${recheck}/${FRESH}` : "FAILED"}, ${Math.round(steps / 1000)}k steps, ${tally.attempts} attempts`);
   });
-  if (file) writeFileSync(file, JSON.stringify(outcomes));
   for (const level of LEVEL_NAMES) {
     const here = outcomes.filter((o) => o.level === level);
     if (here.length === 0) continue;

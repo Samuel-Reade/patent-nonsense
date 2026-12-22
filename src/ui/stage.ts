@@ -10,15 +10,25 @@ const ROOMY = { width: 700, height: 380 };
 const COVERED = 50;
 /** Sharper than this only costs time. */
 const DENSEST = 2;
+/** Page pixels within which a press that trembles is not a drag. */
+const TREMBLE = 5;
 
 /** Part of the drawing to look at, the middle of the action in it, and anything that must not be lost from sight. */
 export interface Focus { readonly area: Area; readonly near: Vec; readonly keep?: Vec }
 
-/** Whatever is on the stage: a machine being run, or one being invented. */
+/** A hold on something in the drawing, until it is let go. Places are in metres. */
+export interface Grip { move(to: Vec): void; drop(): void }
+
+/** Whatever is on the stage: a machine being run, invented or taken apart. */
 export interface Act {
   /** Moves on by some seconds of real time. Returns false once nothing more will happen. */
   advance(seconds: number): boolean;
-  scene(): Scene;
+  /** What there is to see, at so many pixels to the metre. */
+  scene(zoom: number): Scene;
+  /** Takes hold of something, if there is anything to take hold of. `pixel` is the size of one, in metres. */
+  grab?(at: Vec, pixel: number): Grip | undefined;
+  /** Acts on a key pressed on the drawing, if it means anything here. */
+  key?(event: KeyboardEvent): boolean;
   /** Nothing has happened yet. */
   readonly waiting?: boolean;
   /** Changes too fast for the camera to glide after. */
@@ -35,6 +45,8 @@ export class Stage {
   private looking: "follow" | "whole" | "by hand" = "follow";
   private act: Act | undefined;
   private readonly painter: Painter;
+  /** Set while the visitor has hold of something. */
+  private grip: (Grip & { readonly finger: number; /** Where on the drawing it was pressed. */ readonly from: Vec; dragging: boolean }) | undefined;
   private request = 0;
   private last = 0;
   /** Milliseconds between frames of late, for measuring. */
@@ -52,6 +64,7 @@ export class Stage {
   /** Puts something new on the stage. */
   show(act: Act, cut = true): void {
     this.act = act;
+    this.grip = undefined;
     this.camera.setWhole(act.whole);
     if (this.looking === "by hand") this.look(calm.matches ? "whole" : "follow");
     if (cut) this.cut();
@@ -93,15 +106,20 @@ export class Stage {
     const busy = act.advance(seconds);
     camera.setWhole(act.whole);
     if (act.jumpy && this.looking !== "by hand") this.cut();
-    const gliding = this.looking !== "by hand" && !calm.matches && camera.glide(this.target(), seconds, this.looking === "follow" ? act.focus()?.keep : undefined);
-    this.painter.draw(act.scene(), camera.view);
+    const gliding = !this.grip && this.looking !== "by hand" && !calm.matches && camera.glide(this.target(), seconds, this.looking === "follow" ? act.focus()?.keep : undefined);
+    this.painter.draw(act.scene(camera.view.zoom), camera.view);
     if (busy || gliding) this.request = requestAnimationFrame(this.frame);
   };
 
+  /** Whether there is space to show a whole machine at a useful size. */
+  get roomy(): boolean {
+    const { width, height } = this.camera.size;
+    return width >= ROOMY.width && height >= ROOMY.height;
+  }
+
   private target() {
     // Before the start a big page shows the whole machine. A small one could only show it too small to make out.
-    const { width, height } = this.camera.size;
-    const waiting = this.act!.waiting === true && width >= ROOMY.width && height >= ROOMY.height;
+    const waiting = this.act!.waiting === true && this.roomy;
     const focus = this.looking === "follow" && !waiting ? this.act!.focus() : undefined;
     return focus ? this.camera.closeUp(focus.area, focus.near) : this.camera.overview;
   }
@@ -115,7 +133,7 @@ export class Stage {
     this.painter.setDensity(density);
     if (!this.act) return;
     if (this.looking !== "by hand") this.cut();
-    this.painter.draw(this.act.scene(), this.camera.view);
+    this.painter.draw(this.act.scene(this.camera.view.zoom), this.camera.view);
   }
 
   /** Dragging, pinching, scrolling and arrow keys. Any of them takes over from the camera. */
@@ -126,14 +144,27 @@ export class Stage {
       return { x: e.clientX - left, y: e.clientY - top };
     };
     canvas.addEventListener("pointerdown", (e) => {
+      const { grip: held } = this, at = spot(e);
+      // Whoever is dragging something needs no other fingers, but two that land together are for magnifying.
+      if (held?.dragging) return;
+      if (held) fingers.set(held.finger, held.from);
+      this.grip = undefined;
       canvas.setPointerCapture(e.pointerId);
-      fingers.set(e.pointerId, spot(e));
+      const grip = fingers.size === 0 && e.button === 0 ? this.act?.grab?.(camera.worldAt(at), 1 / camera.view.zoom) : undefined;
+      if (grip) this.grip = { ...grip, finger: e.pointerId, from: at, dragging: false };
+      else fingers.set(e.pointerId, at);
+      this.wake();
     });
     canvas.addEventListener("pointermove", (e) => {
-      const from = fingers.get(e.pointerId), to = spot(e);
+      const { grip } = this, to = spot(e);
+      if (grip?.finger === e.pointerId) {
+        grip.dragging ||= Math.hypot(to.x - grip.from.x, to.y - grip.from.y) >= TREMBLE;
+        if (grip.dragging) grip.move(camera.worldAt(to));
+        return this.wake();
+      }
+      const from = fingers.get(e.pointerId);
       if (!from) return;
-      // A tap that trembles is not a drag.
-      if (this.looking !== "by hand" && Math.hypot(to.x - from.x, to.y - from.y) < 5) return;
+      if (this.looking !== "by hand" && Math.hypot(to.x - from.x, to.y - from.y) < TREMBLE) return;
       const other = [...fingers].find(([id]) => id !== e.pointerId)?.[1];
       fingers.set(e.pointerId, to);
       if (this.looking !== "by hand") this.look("by hand");
@@ -145,7 +176,14 @@ export class Stage {
       camera.pan((to.x - from.x) * share, (to.y - from.y) * share);
       this.wake();
     });
-    for (const end of ["pointerup", "pointercancel"] as const) canvas.addEventListener(end, (e) => fingers.delete(e.pointerId));
+    for (const end of ["pointerup", "pointercancel"] as const) canvas.addEventListener(end, (e) => {
+      fingers.delete(e.pointerId);
+      if (this.grip?.finger !== e.pointerId) return;
+      const { grip } = this;
+      this.grip = undefined;
+      grip.drop();
+      this.wake();
+    });
     canvas.addEventListener("wheel", (e) => {
       e.preventDefault();
       if (this.looking !== "by hand") this.look("by hand");
@@ -154,6 +192,10 @@ export class Stage {
       this.wake();
     }, { passive: false });
     canvas.addEventListener("keydown", (e) => {
+      if (this.act?.key?.(e)) {
+        e.preventDefault();
+        return this.wake();
+      }
       const step = 60, pan = { ArrowLeft: [step, 0], ArrowRight: [-step, 0], ArrowUp: [0, step], ArrowDown: [0, -step] }[e.key];
       const zoom = { "+": 1.25, "=": 1.25, "-": 0.8 }[e.key];
       if (!pan && !zoom) return;

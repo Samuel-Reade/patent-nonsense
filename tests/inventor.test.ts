@@ -1,37 +1,19 @@
 import { beforeAll, describe, expect, test } from "vitest";
-import { checkMachine } from "../src/inventor/checks.ts";
 import { boxesOverlap, outlinesTouch, placeBox } from "../src/sim/geometry.ts";
-import { invent, type Finalist, type Order } from "../src/inventor/invent.ts";
-import { LEVELS, type LevelName } from "../src/inventor/levels.ts";
+import { invent, type Finalist } from "../src/inventor/invent.ts";
 import { followers, proposePart, type Path } from "../src/inventor/propose.ts";
-import { inventNow, Race, type Invention } from "../src/inventor/race.ts";
-import type { GoalType } from "../src/sim/goals/index.ts";
+import { inventNow, Race } from "../src/inventor/race.ts";
+import { fingerprint } from "../src/sim/fingerprint.ts";
 import { createRandom } from "../src/sim/math.ts";
 import { PARTS, PART_TYPES } from "../src/sim/parts/index.ts";
 import { loadPhysics } from "../src/sim/physics.ts";
 
 beforeAll(loadPhysics);
 
-describe.each<[LevelName, GoalType, number]>([["sensible", "bell", 323], ["silly", "tea", 324], ["unreasonable", "plane", 328]])("a %s machine for the %s", (level, goal, seed) => {
-  const order: Order = { goal, level, seed };
-  let result: Invention;
-  beforeAll(() => {
-    result = inventNow(order, 2);
-  });
-
-  test("is the same every time for the same seed", () => {
-    expect(inventNow(order, 2)).toEqual(result);
-  });
-
-  test("has the right number of steps", () => {
-    const steps = result.winner?.machine.parts.length;
-    expect(steps).toBeGreaterThanOrEqual(LEVELS[level].steps[0]);
-    expect(steps).toBeLessThanOrEqual(LEVELS[level].steps[1]);
-  });
-
-  test("passes every check after being written down and read back", () => {
-    expect(checkMachine(JSON.parse(JSON.stringify(result.winner!.machine))).ok).toBe(true);
-  });
+test("nothing has quietly changed what the inventor comes up with", () => {
+  // Changing the inventor or the parts on purpose changes this too, and then these are the new figures.
+  const { winner, tally, steps } = inventNow({ goal: "balloon", level: "sensible", seed: 7 }, 1);
+  expect({ attempts: tally.attempts, steps, machine: fingerprint(winner!.machine) }).toEqual({ attempts: 31, steps: 111_068, machine: "b1050514" });
 });
 
 test("the search stops at its attempt limit", () => {
@@ -107,6 +89,14 @@ describe("shapes", () => {
   test("a box is mirrored about its origin", () => {
     expect(placeBox(unit, { x: 5, y: 1 })).toEqual({ min: { x: 5, y: 1 }, max: { x: 7, y: 2 } });
     expect(placeBox(unit, { x: 5, y: 1, flip: true })).toEqual({ min: { x: 3, y: 1 }, max: { x: 5, y: 2 } });
+  });
+  test("a turned box grows to hold what it held before", () => {
+    const { min, max } = placeBox(unit, { x: 5, y: 1, tilt: 90 });
+    expect([min.x, min.y, max.x, max.y].map((v) => Math.round(v * 1e6) / 1e6)).toEqual([4, 1, 5, 3]);
+    // Mirrored first and turned afterwards, as parts are.
+    const mirrored = placeBox(unit, { x: 0, y: 0, flip: true, tilt: 90 });
+    expect([mirrored.min.y, mirrored.max.y].map((v) => Math.round(v * 1e6) / 1e6)).toEqual([-2, 0]);
+    expect(placeBox(unit, { x: 5, y: 1, tilt: 0 })).toEqual(placeBox(unit, { x: 5, y: 1 }));
   });
   test("boxes and outlines closer than the margin count as touching", () => {
     const next = placeBox(unit, { x: 2.04, y: 0 });

@@ -185,9 +185,7 @@ function advance(run: Run, part: PartPlacement, index: number, stirBy: number, e
 
 /** Carries on past the end of the chain to see where the striker, and everything else, would go. */
 function follow(run: Run, part: PartPlacement, index: number, limit: number, seen: Tracks, overshoot: Tracks): Path {
-  const output = PARTS[part.type].output(completeSettings(part.type, part.settings));
-  const id = run.sim.bodies.findIndex((b) => b.part === index && b.role === output.mover);
-  const local = part.flip ? { x: -output.striker.x, y: output.striker.y } : output.striker;
+  const { flies, mass, look } = strikerOf(run, part, index);
   const points: PathPoint[] = [];
   for (let i = 0; i < limit; i++) {
     if (i % 30 === 0 && isStill(run.sim, run.sim.floor + 1)) break;
@@ -195,14 +193,25 @@ function follow(run: Run, part: PartPlacement, index: number, limit: number, see
       seen.follow(run.sim, (owner) => owner < index - 1);
       overshoot.follow(run.sim, (owner) => owner >= index - 1);
     }
-    if (i % 2 === 0 && i < FOLLOW) {
-      const pose = run.sim.pose(id), r = rotate(local, pose.angle);
-      const at = { x: pose.x + r.x, y: pose.y + r.y };
-      points.push({ tick: run.sim.tick, at, velocity: run.sim.velocityAt(id, at), energy: run.sim.kineticEnergy(id), spread: 0 });
-    }
+    if (i % 2 === 0 && i < FOLLOW) points.push(look());
     run.step();
   }
-  return { points, flies: output.flies, mass: output.mass };
+  return { points, flies, mass };
+}
+
+/** The piece of a part that does its job, and a way to see where that is and how it is moving. */
+export function strikerOf({ sim }: Run, part: PartPlacement, index: number): Pick<Path, "flies" | "mass"> & { look(): PathPoint } {
+  const { mover, striker, flies, mass } = PARTS[part.type].output(completeSettings(part.type, part.settings));
+  const id = sim.bodies.findIndex((b) => b.part === index && b.role === mover);
+  const local = part.flip ? { x: -striker.x, y: striker.y } : striker;
+  return {
+    flies, mass,
+    look() {
+      const pose = sim.pose(id), r = rotate(local, pose.angle);
+      const at = { x: pose.x + r.x, y: pose.y + r.y };
+      return { tick: sim.tick, at, velocity: sim.velocityAt(id, at), energy: sim.kineticEnergy(id), spread: 0 };
+    },
+  };
 }
 
 /** The exact path, with how far the disturbed ones stray from each point on it. */
@@ -235,7 +244,7 @@ function fits(design: Design, alone: Pick<Machine, "parts"> & Partial<Machine>, 
 }
 
 /** Whether the shapes of one part, at rest, stand clear of everyone else's. */
-function isClear(bodies: readonly BodyInfo[], part: number): boolean {
+export function isClear(bodies: readonly BodyInfo[], part: number): boolean {
   const mine = bodies.filter((b) => b.part === part).flatMap(restingOutlines);
   const others = bodies.filter((b) => b.part !== part).flatMap(restingOutlines);
   return !mine.some((a) => others.some((b) => outlinesTouch(a, b, CLEARANCE)));

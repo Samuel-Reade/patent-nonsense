@@ -18,6 +18,12 @@ export function goalAlone(type: GoalType, flip = false): Machine {
   return { parts: [], goal: { type, x: 0, y: 0, flip } };
 }
 
+/** The same machine without the things that go without saying, as links have it. */
+export function plain({ goal, parts }: Machine): Machine {
+  const bare = <T extends { flip?: boolean }>({ flip, ...rest }: T) => ({ ...rest, ...(flip && { flip }) });
+  return { goal: bare(goal), parts: parts.map(bare) } as Machine;
+}
+
 /** Every combination of lowest, initial and highest value of a part's settings. */
 export function settingsCorners(type: PartType): Settings[] {
   let corners: Record<string, number>[] = [{}];

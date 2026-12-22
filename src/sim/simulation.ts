@@ -150,15 +150,17 @@ export class Simulation {
   /** Adds a part at rest. With `missing`, only its place in the order is kept. */
   addPart(part: Machine["parts"][number], missing = false): void {
     const index = this.parts.length;
+    this.parts.push({ built: { fired: () => false }, place: this.placeOf(index, part), pieces: [] });
+    if (!missing) this.fillGap(index, part);
+  }
+
+  /** Puts a part, at rest, in a place in the order that was kept for one. */
+  fillGap(index: number, part: Machine["parts"][number]): void {
     const place = this.placeOf(index, part);
-    if (missing) {
-      this.parts.push({ built: { fired: () => false }, place, pieces: [] });
-      return;
-    }
     const def: PartDef = PARTS[part.type];
     const builder = new PartBuilder(this.world, this.registry, index, place, this.variation);
     const built = def.build(builder, completeSettings(part.type, part.settings));
-    this.parts.push({ built, place, pieces: this.piecesOf(index) });
+    this.parts[index] = { built, place, pieces: this.piecesOf(index) };
     if (built.pops) this.listen(built.pops.skin, built.pops.newtons);
   }
 

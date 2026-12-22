@@ -28,14 +28,20 @@ h1 { font-size: 1.05rem; font-weight: 400; font-style: italic; }
 #number { text-align: right; font-variant-numeric: lining-nums; }
 
 /* The sheet: a heavy rule and a fine one inside it. */
-main { display: grid; grid-template: minmax(0, 1fr) auto auto / minmax(0, 1fr); border: 3px solid; outline: 1px solid; outline-offset: -8px; }
-.drawing { position: relative; min-height: 0; margin: 5px 5px 0; border-bottom: 1px solid; }
+main { display: grid; grid-template: minmax(0, 1fr) auto auto auto / minmax(0, 1fr) auto; border: 3px solid; outline: 1px solid; outline-offset: -8px; }
+main > * { grid-column: 1 / -1; }
+.drawing { grid-area: 1 / 1; position: relative; min-height: 0; margin: 5px 5px 0; border-bottom: 1px solid; }
 canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; touch-action: none; cursor: grab; }
 canvas:active { cursor: grabbing; }
 
 .view { position: absolute; top: 0.7rem; right: 0.8rem; display: flex; }
-.view button { min-width: 2.4rem; height: 2.25rem; padding: 0 0.7rem; background: var(--paper); border: 1px solid; margin-left: -1px; }
-.view button[aria-pressed="true"] { background: var(--ink); color: var(--bare); }
+.tools { grid-area: 1 / 1; place-self: start; display: flex; margin: calc(5px + 0.7rem) 0 0 calc(5px + 0.8rem); z-index: 1; }
+.view button, .tools button { min-width: 2.4rem; height: 2.25rem; padding: 0 0.7rem; background: var(--paper); border: 1px solid; margin-left: -1px; white-space: nowrap; }
+.view button[aria-pressed="true"], .tools button[aria-pressed="true"] { background: var(--ink); color: var(--bare); }
+.tools .busy, .tinkering .tools .idle { display: none; }
+.tinkering .tools .busy { display: block; }
+#fix.wanted { background: var(--red); color: var(--bare); }
+#left, #right { font-family: system-ui, sans-serif; }
 #sound { margin-left: 0.6rem; }
 
 #caption { font-size: clamp(1.25rem, 2.2vw, 1.75rem); font-style: italic; line-height: 1.2; text-align: center; text-wrap: balance; min-height: 2.4em; display: grid; place-content: center; padding: 0.5rem 1.25rem 0.2rem; }
@@ -50,6 +56,43 @@ canvas:active { cursor: grabbing; }
 #chain .lit, #chain .lit i { transition-duration: 90ms; }
 #chain .fired span { text-decoration: line-through; text-decoration-thickness: 1px; }
 
+/* Picking parts from the list, while tinkering. */
+.tinkering #chain { column-gap: 0.5rem; }
+#chain button { display: flex; gap: 0.25rem; align-items: baseline; min-height: 1.9rem; padding: 0 0.2rem; background: none; border: 0; }
+#chain [aria-pressed="true"] { color: var(--red); }
+#chain [aria-pressed="true"] i { background: var(--red); color: var(--bare); }
+
+/* Behind the drawing: causes, reliability and rejected designs. */
+#inside { grid-area: 1 / 2; width: 20rem; margin: 5px 5px 0 0; padding: 0.7rem 1rem 1rem; overflow: auto; overscroll-behavior: contain; border: solid; border-width: 0 0 1px 1px; background: var(--bare); font-size: 1rem; line-height: 1.3; }
+#inside:focus-visible { outline-offset: -4px; }
+#inside h2 { margin: 1.1rem 0 0.35rem; font-size: 1.1rem; }
+#inside h2:first-child { margin-top: 0; }
+.causes { position: relative; }
+.causes svg { position: absolute; left: 0; top: 0; fill: none; stroke: var(--ink); stroke-width: 1.3; }
+.causes .astray { stroke: var(--red); }
+.causes ol { list-style: none; margin: 0 0 0.35rem; padding: 0 0 0 34px; }
+.causes li { height: 28px; display: flex; align-items: center; gap: 0.5rem; white-space: nowrap; }
+.causes li > span:not(.unseen) { flex: 1; overflow: hidden; text-overflow: ellipsis; }
+.causes i { width: 22px; height: 22px; display: grid; place-content: center; border-radius: 50%; line-height: 1; transition: background-color 350ms ease, color 350ms ease; }
+.causes small { font-size: 0.95rem; font-variant-numeric: tabular-nums lining-nums; }
+.causes .fired i { background: var(--ink); color: var(--bare); }
+.causes .lit i { background: var(--red); color: var(--bare); transition-duration: 90ms; }
+.causes .never { color: #6b6256; }
+.marks { display: grid; grid-template-columns: repeat(20, 1fr); gap: 3px; margin-top: 0.5rem; min-height: 1.6rem; align-content: start; }
+.marks i { aspect-ratio: 1; background: var(--ink); }
+.marks .failed { background: linear-gradient(to top right, transparent 44%, var(--red) 44% 56%, transparent 56%), linear-gradient(to bottom right, transparent 44%, var(--red) 44% 56%, transparent 56%); }
+.tally { margin: 0.4rem 0 0; }
+.tally div { display: grid; grid-template-columns: 1fr 5.5rem; align-items: center; gap: 0.6rem; }
+.tally dd { margin: 0; padding-left: 0.3rem; font-variant-numeric: tabular-nums lining-nums; background: linear-gradient(#d9ccad, #d9ccad) 0 / calc(100% * var(--share)) 100% no-repeat; }
+.tally .kept dd { background-image: linear-gradient(#a9c0ae, #a9c0ae); }
+
+dialog { width: min(34rem, calc(100vw - 2rem)); padding: 1.2rem 1.4rem; border: 3px solid var(--ink); background: var(--bare); color: var(--ink); }
+dialog::backdrop { background: rgb(33 28 24 / 0.35); }
+dialog form { display: grid; grid-template-columns: 1fr auto; gap: 0.75rem; }
+dialog label { grid-column: 1 / -1; }
+dialog input { min-width: 0; height: 2.75rem; padding: 0 0.6rem; border: 1px solid; background: var(--paper); }
+dialog button { padding: 0 1.1rem; background: none; border: 1px solid; }
+
 .controls { display: flex; justify-content: space-between; align-items: center; gap: 0.75rem 1.25rem; padding: 0.85rem 0.25rem 0; }
 .run, .order { display: flex; align-items: center; gap: 0.75rem 1.1rem; }
 #start, #invent { height: 3.4rem; padding: 0 1.4rem; font-weight: 700; font-size: 1.5rem; border: 3px solid var(--ink); cursor: pointer; white-space: nowrap; }
@@ -59,7 +102,8 @@ button { cursor: pointer; transition: transform 140ms var(--out), background-col
 button:active:not(:disabled) { transform: scale(0.97); }
 button:disabled { opacity: 0.45; cursor: default; }
 @media (hover: hover) and (pointer: fine) {
-  #invent:hover:not(:disabled), .view button:hover:not([aria-pressed="true"]) { background: var(--bare); }
+  #invent:hover:not(:disabled), .view button:hover:not([aria-pressed="true"]), .tools button:hover:not([aria-pressed="true"], .wanted, :disabled) { background: var(--bare); }
+  #chain button:hover { text-decoration: underline; }
   #start:hover:not(:disabled) { background: #3a322b; }
 }
 
@@ -89,6 +133,10 @@ canvas:focus-visible { outline-offset: -4px; }
   #invent { min-width: 7.5rem; padding: 0 1rem; }
   .controls, .run, .order { column-gap: 0.7rem; }
 }
+/* With the inside showing there is not enough room for two rows of buttons side by side. */
+@media (max-width: 70rem) {
+  .looking .view { top: auto; bottom: 0.6rem; }
+}
 /* Not enough room for one row of controls. */
 @media (max-width: 77rem) {
   .controls { flex-direction: column; align-items: stretch; }
@@ -102,6 +150,14 @@ canvas:focus-visible { outline-offset: -4px; }
   #title { grid-row: 2; grid-column: 1 / -1; font-size: 1.2rem; }
   .view { top: 0.45rem; right: 0.45rem; }
   .view button { height: 2.5rem; font-size: 1rem; padding: 0 0.6rem; }
+  /* What can be done to the machine gets a strip of its own, under the drawing. */
+  .tools { grid-area: 2 / 1 / auto / -1; place-self: stretch; margin: 0 5px; border-bottom: 1px solid; }
+  .tools button { flex: 1 1 auto; min-width: 2.75rem; height: 2.6rem; font-size: 1.05rem; padding: 0 0.3rem; border-width: 0 0 0 1px; margin: 0; }
+  .tools button:first-child { border-left: 0; }
+  /* Looking inside takes the place of the list and of ordering another. */
+  .looking .view { top: 0.45rem; bottom: auto; }
+  #inside { grid-area: 4 / 1 / auto / -1; width: auto; height: 12.5rem; margin: 0.3rem 5px 5px; border-width: 1px 0 0; }
+  .looking #chain, .looking .order { display: none; }
   #sound { margin-left: 0.35rem; }
   /* Always room for four lines, so that the drawing never changes size in the middle of a run. */
   #caption { font-size: 1.15rem; line-height: 1.15; padding: 0.2rem 0.7rem 0; height: 4.95em; min-height: 0; }
@@ -110,6 +166,8 @@ canvas:focus-visible { outline-offset: -4px; }
   #chain { gap: 0; padding: 0 0.5rem 0.6rem; flex-wrap: nowrap; }
   #chain span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
   #chain .fired i { text-decoration: line-through; }
+  .tinkering #chain { flex-wrap: wrap; gap: 0; }
+  #chain button { min-width: 2.4rem; min-height: 2.25rem; padding: 0; justify-content: center; align-items: center; }
   .controls { gap: 0.35rem; padding-top: 0.5rem; }
   .run, .order { flex-wrap: wrap; gap: 0.2rem 0.5rem; }
   #start { width: 100%; height: 3.25rem; }
@@ -123,6 +181,10 @@ canvas:focus-visible { outline-offset: -4px; }
 @media (max-width: 24rem) {
   #level legend { position: absolute; clip-path: inset(50%); }
   .view button { min-width: 2rem; padding: 0 0.45rem; }
+  .tools button { font-size: 1rem; padding: 0 0.1rem; }
+}
+@media (max-width: 21rem) {
+  .tools button { font-size: 0.9rem; padding: 0; min-width: 2.2rem; }
 }
 /* A phone on its side: the drawing, the caption and the start button first, the rest further down. */
 @media (max-height: 30rem) and (orientation: landscape) {
@@ -131,6 +193,18 @@ canvas:focus-visible { outline-offset: -4px; }
   #title { grid-area: auto; font-size: 1.1rem; }
   #caption { font-size: 1.05rem; line-height: 1.15; padding: 0 0.75rem 0.3rem; height: 2.6em; min-height: 0; }
   #chain { position: absolute; width: 1px; height: 1px; padding: 0; overflow: hidden; clip-path: inset(50%); }
+  /* Buttons go back over the drawing, and the inside back beside it. */
+  .tools { grid-area: 1 / 1; place-self: start; margin: calc(5px + 0.45rem) 0 0 calc(5px + 0.45rem); border: 0; }
+  .tools button, .tools button:first-child { flex: none; min-width: 2.1rem; height: 2.4rem; font-size: 1rem; padding: 0 0.4rem; border-width: 1px; margin-left: -1px; }
+  .view button { min-width: 2.1rem; height: 2.4rem; padding: 0 0.4rem; }
+  .looking .view { top: auto; bottom: 0.45rem; }
+  .looking #caption { grid-column: 1; }
+  #inside { grid-area: 1 / 2 / -1; width: 17rem; height: auto; margin: 5px 5px 5px 0; border-width: 0 0 0 1px; }
+  .tinkering #chain { position: static; width: auto; height: auto; padding: 0 0.5rem 0.2rem; clip-path: none; flex-wrap: nowrap; }
+  .tinkering #caption { height: 1.5em; }
+  #chain button { min-width: 1.9rem; min-height: 2rem; }
+  #chain button span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+  .looking .order { display: flex; }
   .controls { flex-direction: column; align-items: stretch; gap: 0.35rem; padding-top: 0.35rem; }
   .run, .order { display: flex; flex-wrap: nowrap; justify-content: space-between; }
   .order .choice { order: 1; }

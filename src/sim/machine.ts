@@ -2,6 +2,9 @@ import type { GoalType } from "./goals/index.ts";
 import type { PartType } from "./parts/index.ts";
 import type { Settings } from "./parts/types.ts";
 
+/** However ridiculous, a machine has no more parts than this. */
+export const MOST_PARTS = 20;
+
 export interface Placement {
   readonly x: number;
   readonly y: number;

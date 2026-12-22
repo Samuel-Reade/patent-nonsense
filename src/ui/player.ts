@@ -44,6 +44,8 @@ export class Player implements Act {
   speed = 1;
   /** Stop each time something new is set off, until told to go on. */
   stepwise = false;
+  /** Show the shapes that the physics works with. */
+  outlined = false;
   whole!: Area;
   private run!: Run;
   private stillness!: Stillness;
@@ -158,7 +160,7 @@ export class Player implements Act {
     this.end = this.clock;
     this.phase = "finished";
     if (sim.goalReached && this.machine.goal.type === "bell" && !calm.matches) this.effects.ring(sim.tick, { x: this.machine.goal.x, y: this.machine.goal.y - 0.55 });
-    audience.told(sim.goalReached ? { kind: "reached" } : { kind: "failed", report: run.report() });
+    audience.told({ kind: sim.goalReached ? "reached" : "failed", report: run.report() });
     audience.changed();
   }
 
@@ -189,6 +191,7 @@ export class Player implements Act {
       machine: this.machine, bodies: sim.bodies, poses, time: (sim.tick + blend) * DT, popped: this.told.popped, done,
       running: new Set(this.machine.parts.flatMap((_, part) => (sim.isRunning(part) ? [part] : []))),
       squash: this.effects.squash(sim.tick), effects: this.effects.marks(sim.tick), labels: this.labels, lit: this.glow,
+      ...(this.outlined && { outlined: "everything" as const }),
     };
   }
 

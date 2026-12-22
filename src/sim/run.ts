@@ -99,6 +99,11 @@ export class Witness {
     if (goal.fired === undefined) this.timePause();
   }
 
+  /** Starts watching a part that has filled a gap in the order. */
+  meet(part: number): void {
+    this.movers[part] = this.moversOf(part);
+  }
+
   /** Starts watching parts added since the last look. */
   meetNewParts(): void {
     for (let part = this.movers.length; part < this.sim.partCount; part++) {
@@ -188,6 +193,13 @@ export class Run {
     this.witness.meetNewParts();
   }
 
+  /** Puts a part where one was left out, as if it had been standing there since the start. */
+  fillGap(index: number, part: PartPlacement): void {
+    this.sim.fillGap(index, part);
+    this.sim.settle({ parts: [part] });
+    this.witness.meet(index);
+  }
+
   /** Adds the goal as if it had been standing there since the start. */
   setGoal(goal: Machine["goal"]): void {
     this.sim.setGoal(goal);
@@ -272,3 +284,7 @@ export function brokenAt({ steps, goalCause, reached }: Pick<RunReport, "steps" 
 
 /** True when every part was set off by the one before it, and the goal was reached because of the last. */
 export const firedInOrder = (report: Pick<RunReport, "steps" | "goalCause" | "reached">): boolean => brokenAt(report) === undefined;
+
+/** How a machine got on. Once somebody has moved its parts, it may do its job with a part left out, or in the wrong order. */
+export const resultOf = (report: Pick<RunReport, "steps" | "goalCause" | "reached">): "as drawn" | "some other way" | "not at all" =>
+  !report.reached ? "not at all" : firedInOrder(report) ? "as drawn" : "some other way";
