@@ -1,0 +1,10 @@
+<!doctype html><meta charset="utf-8" /><title>Determinism experiment</title>
+<script type="module">
+  import RAPIER from "@dimforge/rapier2d-deterministic-compat";
+  import { inventNow } from "../../src/inventor/race.ts";
+  import { firstBell } from "../../src/machines/first-bell.ts";
+  import { fingerprint } from "../../src/sim/fingerprint.ts";
+  import { runScene, SAMPLE } from "./scene.ts";
+  await RAPIER.init();
+  window.outcome = { full: runScene(RAPIER), resumed: runScene(RAPIER, 700), machine: fingerprint(firstBell), invented: JSON.stringify(inventNow(SAMPLE, 2)) };
+</script>

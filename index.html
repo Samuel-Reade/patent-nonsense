@@ -1,0 +1,33 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Chain Reaction Machine</title>
+    <link rel="icon" href="data:," />
+  </head>
+  <body>
+    <canvas role="img" aria-label="A machine."></canvas>
+    <div class="panel">
+      <button id="start" disabled>Start it</button>
+      <label>Goal <select id="goal"></select></label>
+      <fieldset>
+        <legend>Ridiculousness</legend>
+        <label><input type="radio" name="level" value="sensible" /> Sensible</label>
+        <label><input type="radio" name="level" value="silly" checked /> Silly</label>
+        <label><input type="radio" name="level" value="unreasonable" /> Unreasonable</label>
+      </fieldset>
+      <button id="invent" class="quiet" disabled>Invent</button>
+      <fieldset>
+        <legend>Speed</legend>
+        <label><input type="radio" name="speed" value="0.25" /> Quarter</label>
+        <label><input type="radio" name="speed" value="0.5" /> Half</label>
+        <label><input type="radio" name="speed" value="1" checked /> Full</label>
+      </fieldset>
+      <p id="status" role="status">Loading physics.</p>
+      <p id="idea" aria-hidden="true"></p>
+      <ol id="chain"></ol>
+    </div>
+    <script type="module" src="/src/ui/main.ts"></script>
+  </body>
+</html>

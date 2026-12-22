@@ -1,0 +1,126 @@
+{
+ "dominoes": {
+  "marble": 0.68,
+  "boot": 0.64,
+  "launcher": 0.74,
+  "balloon": 0.47,
+  "fan": 0.73,
+  "toaster": 0.42,
+  "anvil": 0.52,
+  "tire": 0.26,
+  "mousetrap": 0.68
+ },
+ "marble": {
+  "dominoes": 0.91,
+  "seesaw": 0.43,
+  "boot": 0.95,
+  "bucket": 0.94,
+  "launcher": 0.5,
+  "balloon": 0.95,
+  "fan": 0.91,
+  "toaster": 0.59,
+  "anvil": 0.94,
+  "tire": 0.81,
+  "mousetrap": 0.74
+ },
+ "seesaw": {
+  "dominoes": 0.2,
+  "marble": 0.25,
+  "boot": 0.27,
+  "launcher": 0.2,
+  "balloon": 0.17,
+  "fan": 0.15,
+  "toaster": 0.06,
+  "anvil": 0.32,
+  "tire": 0.2,
+  "mousetrap": 0.18
+ },
+ "boot": {
+  "dominoes": 0.25,
+  "marble": 0.26,
+  "balloon": 0.26,
+  "fan": 0.3,
+  "anvil": 0.27,
+  "tire": 0.26
+ },
+ "bucket": {
+  "seesaw": 0.21,
+  "launcher": 0.33,
+  "toaster": 0.21,
+  "mousetrap": 0.26
+ },
+ "launcher": {
+  "dominoes": 0.78,
+  "marble": 0.59,
+  "boot": 0.68,
+  "bucket": 0.65,
+  "balloon": 0.63,
+  "fan": 0.73,
+  "toaster": 0.5,
+  "anvil": 0.57,
+  "tire": 0.4,
+  "mousetrap": 0.76
+ },
+ "balloon": {
+  "seesaw": 0.46,
+  "bucket": 0.4,
+  "launcher": 0.4,
+  "toaster": 0.34,
+  "mousetrap": 0.42
+ },
+ "fan": {
+  "dominoes": 0.98,
+  "marble": 0.74,
+  "seesaw": 0.31,
+  "boot": 0.91,
+  "bucket": 0.57,
+  "launcher": 0.3,
+  "balloon": 0.91,
+  "toaster": 0.55,
+  "anvil": 0.78,
+  "tire": 0.9,
+  "mousetrap": 0.9
+ },
+ "toaster": {
+  "dominoes": 0.26,
+  "marble": 0.13,
+  "boot": 0.27,
+  "launcher": 0.24,
+  "balloon": 0.11,
+  "fan": 0.33,
+  "anvil": 0.21,
+  "tire": 0.14,
+  "mousetrap": 0.27
+ },
+ "anvil": {
+  "seesaw": 0.98,
+  "bucket": 0.96,
+  "launcher": 0.94,
+  "toaster": 0.66,
+  "mousetrap": 0.94
+ },
+ "tire": {
+  "dominoes": 0.93,
+  "marble": 0.76,
+  "seesaw": 0.76,
+  "boot": 0.86,
+  "bucket": 0.91,
+  "launcher": 0.4,
+  "balloon": 0.91,
+  "fan": 0.74,
+  "toaster": 0.53,
+  "anvil": 0.88,
+  "mousetrap": 0.64
+ },
+ "mousetrap": {
+  "dominoes": 0.88,
+  "marble": 0.38,
+  "boot": 0.45,
+  "launcher": 0.06,
+  "balloon": 0.88,
+  "fan": 0.16,
+  "toaster": 0.37,
+  "anvil": 0.99,
+  "tire": 0.41
+ }
+}

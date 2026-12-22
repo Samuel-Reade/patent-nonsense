@@ -1,0 +1,34 @@
+{
+  "name": "chain-reaction-machine",
+  "version": "0.1.0",
+  "private": true,
+  "description": "A website that invents absurdly complicated machines for simple jobs, in real 2D physics.",
+  "license": "MIT",
+  "type": "module",
+  "engines": {
+    "node": ">=22"
+  },
+  "dependencies": {
+    "@dimforge/rapier2d-deterministic-compat": "0.21.0"
+  },
+  "devDependencies": {
+    "@playwright/test": "1.66.1",
+    "@types/node": "26.6.12",
+    "tsx": "4.23.16",
+    "typescript": "7.1.2",
+    "vite": "8.4.5",
+    "vitest": "5.1.2"
+  },
+  "scripts": {
+    "dev": "vite",
+    "build": "tsc && vite build",
+    "test": "tsc && vitest run",
+    "experiment:determinism": "tsx experiments/determinism/run.ts",
+    "measure:sturdiness": "tsx scripts/measure-sturdiness.ts",
+    "measure:invention": "tsx scripts/measure-invention.ts",
+    "measure:speed": "tsx scripts/measure-speed.ts",
+    "measure:handoffs": "tsx scripts/measure-handoffs.ts",
+    "measure:acceptance": "tsx scripts/acceptance.ts",
+    "bundle": "tsx scripts/bundle-machines.ts"
+  }
+}
