@@ -173,7 +173,9 @@ which the search uses to pick what to try. `npm run bundle -- results.json` pick
 ## Putting it on the web
 
 `npm run build` makes a folder of plain files, `dist/`, that any static host can serve. `wrangler.jsonc` and
-`public/_headers` set it up for Cloudflare, with a strict content policy: the page may load nothing from anywhere else.
+`public/_headers` set it up for Cloudflare, with a strict content policy: the page may load
+nothing from anywhere else, except the script with which Cloudflare counts visits. It uses no cookies, and is not told
+which machine is in a link.
 
 ```sh
 SITE_URL=https://patentnonsense.com npm run build  # the address is for link previews, and may be left out

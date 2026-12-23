@@ -29,7 +29,7 @@ You can also:
 - **Look inside:** see what set off what, and how reliable the machine is.
 - **Share:** copy a link to that exact machine.
 
-It all happens in your browser. No accounts, no tracking, no server, no AI.
+It all happens in your browser. No accounts, no server, no AI. The site counts visits, without cookies.
 
 ## How it invents a machine
 
