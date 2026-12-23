@@ -9,6 +9,7 @@
     <meta property="og:type" content="website" />
     <meta property="og:title" content="Patent Nonsense" />
     <meta property="og:description" content="Pick a simple job. Get an absurdly complicated machine that does it, invented on the spot and proved in real physics." />
+    <script src="/arrival.js"></script>
     <link rel="icon" href="/icon.svg" type="image/svg+xml" />
   </head>
   <body>
@@ -75,6 +76,16 @@
         <button>Close</button>
       </form>
     </dialog>
+    <div id="landing" role="main">
+      <div class="sheet">
+        <canvas aria-hidden="true"></canvas>
+        <div class="words">
+          <h1>Patent<br />Nonsense</h1>
+          <p>Pick a simple job. Get an absurdly complicated machine that does it.</p>
+          <button type="button" id="enter">See it work</button>
+        </div>
+      </div>
+    </div>
     <script type="module" src="/src/ui/main.ts"></script>
   </body>
 </html>

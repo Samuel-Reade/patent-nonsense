@@ -57,6 +57,7 @@ for (const { name, rate, page: options } of SCREENS) {
       window.requestAnimationFrame = (then) => ask((now) => { const from = performance.now(); then(now); work.push(performance.now() - from); });
     });
     await page.goto(`http://localhost:${PORT}/`);
+    await page.click("#enter");
     await page.waitForSelector("#start:not([disabled])");
     await page.evaluate(([g, l]) => stageDoor.showMade(g, l), [goal, level] as const);
     const client = await page.context().newCDPSession(page);

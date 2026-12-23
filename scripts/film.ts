@@ -22,6 +22,7 @@ async function open(width: number, height: number, scale: number): Promise<Page>
   const page = await browser.newPage({ viewport: { width, height }, deviceScaleFactor: scale });
   await page.addInitScript({ content: "globalThis.__name = (f) => f" });
   await page.goto(`http://localhost:${PORT}/`);
+  await page.click("#enter");
   await page.waitForSelector("#start:not([disabled])");
   return page;
 }

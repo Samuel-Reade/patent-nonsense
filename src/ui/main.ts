@@ -16,6 +16,7 @@ import { inspectInBackground, inventInBackground, mendInBackground } from "../wo
 import { Announcer } from "./announcer.ts";
 import { nameOf, Narrator, tellOfEdit, tellOfMending, titleOf, type Event } from "./captions.ts";
 import { Inside } from "./inside.ts";
+import { landing, showOff } from "./landing.ts";
 import { Player } from "./player.ts";
 import { arrival, copy, EXCUSES, linkTo, setAddress } from "./sharing.ts";
 import { Sketcher } from "./sketcher.ts";
@@ -525,6 +526,16 @@ document.addEventListener("visibilitychange", () => {
 if (!receive()) show(OPENING);
 addEventListener("hashchange", receive);
 for (const button of [start, inventButton, tinkerButton, fixButton, lookButton, shareButton]) button.disabled = false;
+
+// From the landing page the visitor lands on the start button, even if they went in before it was ready.
+const land = () => {
+  // Nothing under the landing page can be focused while it is there.
+  document.documentElement.classList.remove("landing");
+  start.focus({ preventScroll: true });
+};
+find("#enter").addEventListener("click", land);
+if (landing()) showOff(find<HTMLCanvasElement>("#landing canvas"), find("#landing .words"), firstBell);
+else if (location.hash.length < 2 && document.activeElement === document.body) land();
 
 // The stage door, for the scripts that measure and film the page. Left out of the built site.
 if (import.meta.env.DEV) {

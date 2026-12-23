@@ -71,7 +71,7 @@ export const RUNNING: Checks = {
   "the visitor can take the view at any time, and give it back": {
     async run(page) {
       await page.click("#start");
-      const box = (await page.locator("canvas").boundingBox())!, x = box.x + box.width / 2, y = box.y + box.height / 2;
+      const box = (await page.locator("main canvas").boundingBox())!, x = box.x + box.width / 2, y = box.y + box.height / 2;
       const moved = async (how: string, act: () => Promise<void>) => {
         const before = await view(page);
         await act();
@@ -233,7 +233,7 @@ export const RUNNING: Checks = {
   "two fingers magnify the drawing on a phone": {
     options: phone, only: "chromium",
     async run(page) {
-      const touch = await fingers(page), { x, y, width, height } = (await page.locator("canvas").boundingBox())!;
+      const touch = await fingers(page), { x, y, width, height } = (await page.locator("main canvas").boundingBox())!;
       const pair = (apart: number) => [-1, 1].map((side) => ({ x: x + width / 2 + side * apart, y: y + height / 2 }));
       const before = await view(page);
       await touch("touchStart", ...pair(40));

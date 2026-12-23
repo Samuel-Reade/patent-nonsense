@@ -49,7 +49,7 @@ export const TINKERING: Checks = {
       expect(same(await machineOn(page), firstBell), "it was left on top of the tire");
 
       // Bare paper still moves the view.
-      const before = await view(page), box = (await page.locator("canvas").boundingBox())!;
+      const before = await view(page), box = (await page.locator("main canvas").boundingBox())!;
       await page.mouse.move(box.x + 60, box.y + box.height - 60);
       await page.mouse.down();
       await page.mouse.move(box.x + 160, box.y + box.height - 80, { steps: 4 });

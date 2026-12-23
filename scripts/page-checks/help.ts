@@ -11,8 +11,8 @@ declare global {
   const stageDoor: { stage: Stage; player: Player; show(machine: Machine): void; readonly exhibit: { machine: Machine }; readonly bench: Workbench | undefined };
 }
 
-/** Things to check, each on a fresh page, by what they show to be true. `only` is for what a script cannot do in every browser. */
-export type Checks = Record<string, { readonly options?: BrowserContextOptions; readonly only?: EngineName; run(page: Page, name: EngineName): Promise<void> }>;
+/** Things to check, each on a fresh page, by what they show to be true. `only` is for what a script cannot do in every browser, `outside` for what starts on the landing page. */
+export type Checks = Record<string, { readonly options?: BrowserContextOptions; readonly only?: EngineName; readonly outside?: boolean; run(page: Page, name: EngineName): Promise<void> }>;
 
 export const phone: BrowserContextOptions = { viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true, deviceScaleFactor: 3 };
 

@@ -53,7 +53,11 @@ async function check(what: string, run: () => Promise<string | void>): Promise<v
     console.log(`FAIL  ${what}\n      ${(error as Error).message.split("\n")[0]}`);
   }
 }
-const ready = (page: Page) => page.waitForSelector("#start:not([disabled])", { timeout: 30_000 });
+/** Goes in by the landing page, if it is there, and waits for the machine. */
+const ready = async (page: Page) => {
+  if (await page.isVisible("#enter")) await page.click("#enter");
+  await page.waitForSelector("#start:not([disabled])", { timeout: 30_000 });
+};
 
 await Promise.all(chosen.map((name) => withBrowser(name, async (browser) => {
   const context = await browser.newContext({ viewport: { width: 1280, height: 800 } }), page = await context.newPage();
@@ -101,7 +105,9 @@ await Promise.all(chosen.map((name) => withBrowser(name, async (browser) => {
         await second.click("#share");
         await second.waitForFunction(() => location.hash.length > 1);
         const other = await context.newPage();
-        await other.goto(second.url());
+        await other.goto(second.url(), { waitUntil: "commit" });
+        await other.waitForSelector("#landing", { state: "attached" });
+        expect(!await other.isVisible("#landing"), "the landing page gets in the way of a link");
         await ready(other);
         await other.waitForFunction(() => /It works/.test(document.querySelector<HTMLElement>("#caption")!.innerText), undefined, { timeout: 20_000 });
         expect(await other.getAttribute("canvas", "aria-label") === drawn, "the link leads to another machine");
