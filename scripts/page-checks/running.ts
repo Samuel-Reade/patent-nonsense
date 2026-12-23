@@ -25,18 +25,16 @@ export const RUNNING: Checks = {
       expect(await page.innerText("#start") === "Run it again", "the button does not offer another run");
     },
   },
-  "a run stays on one screen: the view and the drawing keep still, and nothing is written under it": {
+  "a run stays on one screen: the machine keeps still, nothing is written under it, and the drawing reaches down to the list": {
     async run(page) {
-      const look = () => page.evaluate(() => {
-        const { width, height } = document.querySelector("canvas")!;
-        return { view: { ...stageDoor.stage.camera.view }, width, height };
-      });
+      const gap = () => page.evaluate(() => document.querySelector("#chain li")!.getBoundingClientRect().top - document.querySelector(".drawing")!.getBoundingClientRect().bottom);
       await settled(page);
-      const before = await look();
+      const before = await view(page), apart = await gap();
       await page.click("#start");
+      expect(await gap() < 16 && apart > 40, `the list is ${await gap()} pixels under the drawing, and was ${apart}`);
       for (let going = true; going;) {
         going = await page.evaluate(() => stageDoor.player.phase) === "running";
-        expect(same(before, await look()), "the view moved or changed size");
+        expect(same(before, await view(page)), "the machine moved or changed size");
         expect(await caption(page) === "", `it says "${await caption(page)}"`);
         await page.waitForTimeout(60);
       }

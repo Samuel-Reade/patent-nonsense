@@ -86,3 +86,20 @@ test("the drawing cannot be dragged out of reach", () => {
   expect(camera.view.x).toBeGreaterThanOrEqual(WHOLE.x);
   expect(camera.view.y).toBeGreaterThanOrEqual(WHOLE.y);
 });
+
+test("spare room at the bottom moves nothing on the page, and changes nothing about where to look", () => {
+  const camera = cameraOf(1400, 620), area = { x: 2, y: -5, width: 3, height: 2 }, far = { x: -9, y: -5, width: 18, height: 9 }, near = { x: 8, y: 3 };
+  const seen = () => [camera.view, camera.overview, camera.closeUp(area), camera.closeUp(far, near)].flatMap((view) => [onPage(camera, view, 1, 2), onPage(camera, view, -3, -4)]);
+  for (const [width, height] of [[1400, 620], [360, 400]] as const) {
+    camera.size = { width, height };
+    camera.setSpare(0);
+    camera.cut(camera.overview);
+    const before = seen();
+    camera.size = { width, height: height + 70 };
+    camera.setSpare(70);
+    seen().forEach(({ x, y }, i) => {
+      expect(x).toBeCloseTo(before[i]!.x, 6);
+      expect(y).toBeCloseTo(before[i]!.y, 6);
+    });
+  }
+});

@@ -50,7 +50,7 @@ export class Stage {
   /** Milliseconds between frames of late, for measuring. */
   readonly pace: number[] = [];
 
-  constructor(private readonly canvas: HTMLCanvasElement, private readonly onLook: (looking: Stage["looking"]) => void) {
+  constructor(private readonly canvas: HTMLCanvasElement, private readonly onLook: (looking: Stage["looking"]) => void, /** Pixels the drawing has gained at the bottom for the time being. */ private readonly spare = () => 0) {
     this.painter = new Painter(canvas.getContext("2d", { alpha: false })!, 1);
     new ResizeObserver(() => this.resize()).observe(canvas);
     this.resize();
@@ -127,11 +127,15 @@ export class Stage {
     const { width, height } = this.canvas.getBoundingClientRect(), density = Math.min(DENSEST, devicePixelRatio);
     this.canvas.width = Math.max(1, Math.round(width * density));
     this.canvas.height = Math.max(1, Math.round(height * density));
-    this.camera.size = { width: Math.max(1, width), height: Math.max(1, height) };
+    const { camera } = this, before = { width: camera.size.width, height: camera.size.height - camera.spare };
+    camera.size = { width: Math.max(1, width), height: Math.max(1, height) };
+    camera.setSpare(this.spare());
     this.camera.covered = COVERED;
     this.painter.setDensity(density);
     if (!this.act) return;
-    if (this.looking !== "by hand") this.cut();
+    // Gaining or losing spare room is no reason to look elsewhere.
+    const same = Math.abs(before.width - camera.size.width) < 1 && Math.abs(before.height - (camera.size.height - camera.spare)) < 1;
+    if (this.looking !== "by hand" && !same) this.cut();
     this.painter.draw(this.act.scene(this.camera.view.zoom), this.camera.view);
   }
 

@@ -59,7 +59,8 @@ Everything on the page is worked out from the simulation while it runs. Nothing 
 - **Drawing:** every part draws itself from the same outlines the physics uses, with a seeded pen, so a machine always
   comes out the same. The heavy line stays at the lower right however a thing turns, as patent draughtsmen drew it. Dust,
   splashes and squashed balls are decoration: they listen to the simulation and cannot change it.
-- **Captions:** nothing is written under the drawing during a run. If a chain breaks, a caption then says who missed whom.
+- **Captions:** nothing is written under the drawing during a run, so its lower edge moves down to the list of parts.
+  If a chain breaks, the edge moves back up and a caption says who missed whom.
   Screen readers are told each step, from what really set off what, at least three and a half seconds apart.
 - **Camera:** it shows the whole machine and keeps still. The page runs the machine once out of sight beforehand, to leave
   room for whatever flies about. On a phone that would be too small to see, so there the view follows the action. Follow

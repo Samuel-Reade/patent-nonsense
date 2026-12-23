@@ -25,6 +25,8 @@ export class Camera {
   size = { width: 1, height: 1 };
   /** Pixels along the top that are covered by buttons, so that nothing worth seeing goes there. */
   covered = 0;
+  /** Pixels along the bottom that are only there for now, and that the view makes no use of. */
+  spare = 0;
   private speed = { x: 0, y: 0, zoom: 0 };
   private whole: Area = { x: 0, y: 0, width: 1, height: 1 };
 
@@ -33,8 +35,8 @@ export class Camera {
 
   /** The view that just takes in an area. */
   fit(area: Area, closest = CLOSEST): View {
-    const { width, height } = this.size, zoom = Math.min(closest, width / area.width, (height - this.covered) / area.height);
-    return { x: area.x + area.width / 2, y: area.y + (area.height + this.covered / zoom) / 2, zoom };
+    const { width, height } = this.size, zoom = Math.min(closest, width / area.width, (height - this.spare - this.covered) / area.height);
+    return { x: area.x + area.width / 2, y: area.y + (area.height + (this.covered - this.spare) / zoom) / 2, zoom };
   }
 
   /** The place in the world that is under a point in the window. */
@@ -51,22 +53,30 @@ export class Camera {
    * `near`, looking towards the rest.
    */
   closeUp(area: Area, near?: Vec): View {
-    const { width, height } = this.size, overview = this.overview;
+    const { width } = this.size, height = this.size.height - this.spare, overview = this.overview;
     let close = this.fit(area, Math.min(width, height) / 3.3);
     if (near && close.zoom < LEGIBLE) {
       const lead = (from: number, to: number, seen: number) => from + Math.min(seen, Math.max(-seen, to - from));
       const reach = 0.3 / LEGIBLE;
-      close = { x: lead(near.x, close.x, width * reach), y: lead(near.y, close.y, height * reach), zoom: LEGIBLE };
+      const lower = (zoom: number) => this.spare / 2 / zoom;
+      close = { x: lead(near.x, close.x, width * reach), y: lead(near.y, close.y + lower(close.zoom), height * reach) - lower(LEGIBLE), zoom: LEGIBLE };
     }
     if (close.zoom <= overview.zoom) return overview;
     // Do not show more of the empty paper round the edge than necessary.
     const hold = (at: number, from: number, extent: number, seen: number) =>
       seen >= extent ? from + extent / 2 : Math.min(from + extent - seen / 2, Math.max(from + seen / 2, at));
+    const lower = this.spare / 2 / close.zoom;
     return {
       x: hold(close.x, this.whole.x, this.whole.width, width / close.zoom),
-      y: hold(close.y, this.whole.y, this.whole.height + this.covered / close.zoom, height / close.zoom),
+      y: hold(close.y + lower, this.whole.y, this.whole.height + this.covered / close.zoom, height / close.zoom) - lower,
       zoom: close.zoom,
     };
+  }
+
+  /** Changes the spare room at the bottom. What is in the view stays where it is on the page. */
+  setSpare(pixels: number): void {
+    this.view = { ...this.view, y: this.view.y - (pixels - this.spare) / 2 / this.view.zoom };
+    this.spare = pixels;
   }
 
   cut(to: View): void {

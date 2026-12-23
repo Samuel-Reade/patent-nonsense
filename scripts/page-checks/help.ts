@@ -16,7 +16,11 @@ export type Checks = Record<string, { readonly options?: BrowserContextOptions; 
 
 export const phone: BrowserContextOptions = { viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true, deviceScaleFactor: 3 };
 
-export const view = (page: Page) => page.evaluate(() => ({ ...stageDoor.stage.camera.view }));
+/** What is seen: the place at the middle of the top edge, and how near. The bottom edge moves when there is no caption, which moves nothing else. */
+export const view = (page: Page) => page.evaluate(() => {
+  const { view: { x, y, zoom }, size } = stageDoor.stage.camera, round = (n: number) => Math.round(n * 1e6) / 1e6;
+  return { x: round(x), top: round(y + size.height / 2 / zoom), zoom: round(zoom) };
+});
 export const pressed = (page: Page, id: string) => page.getAttribute(id, "aria-pressed");
 export const caption = (page: Page) => page.innerText("#caption");
 export const phase = (page: Page, wanted: string) => page.waitForFunction((p) => stageDoor.player.phase === p, wanted, { timeout: 40_000 });

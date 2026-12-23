@@ -104,6 +104,7 @@ function write(text: string, ...lit: readonly number[]): void {
     return letter;
   }));
   caption.replaceChildren(line);
+  caption.classList.toggle("blank", text === "");
 }
 
 /** Shows a caption and reads it out at once. */
@@ -199,7 +200,7 @@ const player = new Player(exhibit.machine, {
 const stage = new Stage(canvas, (looking) => {
   find("#follow").setAttribute("aria-pressed", String(looking === "follow"));
   find("#whole").setAttribute("aria-pressed", String(looking === "whole"));
-});
+}, () => (getComputedStyle(caption).position === "absolute" ? caption.getBoundingClientRect().height : 0));
 
 /** Puts a finished machine on the sheet. The address of the page only stays if it leads to this machine. */
 function show(next: Exhibit, { cut = true, address }: { cut?: boolean; address?: string } = {}): void {
