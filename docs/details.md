@@ -56,7 +56,7 @@ names the part, and Fix it will put it back to use.
 
 Everything on the page is worked out from the simulation while it runs. Nothing is filmed or timed in advance.
 
-- **Landing page:** the machine on it is really running, over and over. A link to a machine skips it. If your device asks
+- **Landing page:** the machine on it is really running, over and over, until it is paused. A link to a machine skips it. If your device asks
   for reduced motion, the machine there stands still.
 - **Drawing:** every part draws itself from the same outlines the physics uses, with a seeded pen, so a machine always
   comes out the same. The heavy line stays at the lower right however a thing turns, as patent draughtsmen drew it. Dust,

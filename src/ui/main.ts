@@ -534,7 +534,7 @@ const land = () => {
   start.focus({ preventScroll: true });
 };
 find("#enter").addEventListener("click", land);
-if (landing()) showOff(find<HTMLCanvasElement>("#landing canvas"), find("#landing .words"), firstBell);
+if (landing()) showOff(find<HTMLCanvasElement>("#landing canvas"), find("#landing .words"), find<HTMLButtonElement>("#pause"), firstBell);
 else if (location.hash.length < 2 && document.activeElement === document.body) land();
 
 // The stage door, for the scripts that measure and film the page. Left out of the built site.

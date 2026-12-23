@@ -17,11 +17,11 @@ const EDGE = 40, NARROW_EDGE = 16;
 export const landing = () => document.documentElement.classList.contains("landing");
 
 /** Runs a machine over and over beside the words on the landing page, until the visitor goes in. */
-export function showOff(canvas: HTMLCanvasElement, words: HTMLElement, machine: Machine): void {
+export function showOff(canvas: HTMLCanvasElement, words: HTMLElement, pause: HTMLButtonElement, machine: Machine): void {
   const nobody = { changed() {}, told() {}, heard() {}, popped() {} };
   const player = new Player(machine, nobody), painter = new Painter(canvas.getContext("2d", { alpha: false })!, 1);
   const whole = frameOf(player.simulation.bodies, 0.1);
-  let view: View = { x: 0, y: 0, zoom: 1 }, last = performance.now(), still = 0;
+  let view: View = { x: 0, y: 0, zoom: 1 }, last = performance.now(), still = 0, paused = false;
 
   const draw = () => painter.draw(player.scene(), view);
   const watcher = new ResizeObserver(() => {
@@ -37,6 +37,12 @@ export function showOff(canvas: HTMLCanvasElement, words: HTMLElement, machine: 
   watcher.observe(canvas);
   watcher.observe(words);
 
+  pause.hidden = false;
+  pause.addEventListener("click", () => {
+    paused = !paused;
+    pause.textContent = paused ? "Play" : "Pause";
+  });
+
   const frame = (now: number) => {
     if (!landing()) {
       watcher.disconnect();
@@ -45,7 +51,7 @@ export function showOff(canvas: HTMLCanvasElement, words: HTMLElement, machine: 
     }
     const seconds = Math.min(LONGEST_FRAME, Math.max(0, now - last) / 1000);
     last = now;
-    if (!calm.matches) {
+    if (!calm.matches && !paused) {
       if (player.advance(seconds)) still = 0;
       else if ((still += seconds) > (player.phase === "ready" ? BEFORE : AFTER)) {
         still = 0;

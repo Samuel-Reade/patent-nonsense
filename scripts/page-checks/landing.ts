@@ -19,7 +19,7 @@ export const LANDING: Checks = {
       await phase(page, "running");
     },
   },
-  "the landing page moves, unless less movement is asked for": {
+  "the landing page moves, unless it is paused or less movement is asked for": {
     outside: true,
     async run(page) {
       const picture = () => page.evaluate(() => document.querySelector<HTMLCanvasElement>("#landing canvas")!.toDataURL());
@@ -31,9 +31,15 @@ export const LANDING: Checks = {
         return before !== await picture();
       };
       expect(await changes(), "nothing moves");
+      await page.click("#pause");
+      expect(!await changes(), "it moves while paused");
+      expect(await page.innerText("#pause") === "Play", "the button does not offer to go on");
+      await page.click("#pause");
+      expect(await changes(), "it does not go on");
       await page.emulateMedia({ reducedMotion: "reduce" });
       await page.reload();
       expect(!await changes(), "it moves all the same");
+      expect(!await page.isVisible("#pause"), "it offers to pause what is not moving");
     },
   },
   "a link to a machine never shows the landing page": {
@@ -53,9 +59,10 @@ export const LANDING: Checks = {
   "the landing page fits, from small phones to big screens": {
     outside: true,
     async run(page) {
+      await page.waitForSelector("#pause");
       for (const [width, height] of [[320, 568], [390, 844], [844, 390], [768, 1024], [1024, 768], [1280, 720], [2560, 1300]] as const) {
         await page.setViewportSize({ width, height });
-        const wrong = await page.evaluate(() => [...document.querySelectorAll<HTMLElement>("#landing h1, #landing p, #enter")].filter((e) => {
+        const wrong = await page.evaluate(() => [...document.querySelectorAll<HTMLElement>("#landing h1, #landing p, #enter, #pause")].filter((e) => {
           const { left, right, top, bottom } = e.getBoundingClientRect();
           return left < 8 || top < 8 || right > innerWidth - 8 || bottom > innerHeight - 8 || e.scrollWidth > e.clientWidth + 1;
         }).map((e) => e.id || e.tagName));
