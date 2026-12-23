@@ -1,4 +1,4 @@
-# Chain Reaction Machine
+# Patent Nonsense
 
 Ring a bell. Pour some tea. Feed the cat. Simple jobs, and this website will find the most ridiculous way to do them.
 

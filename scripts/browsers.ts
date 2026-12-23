@@ -13,7 +13,7 @@ export type EngineName = keyof typeof engines;
  * home, which also keeps tests away from anyone's actual profile.
  */
 export async function withBrowser<T>(name: EngineName, use: (browser: Browser) => Promise<T>): Promise<T> {
-  const home = await mkdtemp(join(tmpdir(), "crm-browser-"));
+  const home = await mkdtemp(join(tmpdir(), "patent-browser-"));
   const env = name === "firefox"
     ? { ...(process.env as Record<string, string>), HOME: home, CFFIXED_USER_HOME: home }
     : undefined;

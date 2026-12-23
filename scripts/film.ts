@@ -28,7 +28,7 @@ async function open(width: number, height: number, scale: number): Promise<Page>
 
 /** Films the page while something happens on it. Every frame is shown for as long as it really lasted. */
 async function film(page: Page, file: string, action: () => Promise<void>): Promise<void> {
-  const folder = await mkdtemp(join(tmpdir(), "crm-film-"));
+  const folder = await mkdtemp(join(tmpdir(), "patent-film-"));
   const frames: { at: number; name: string }[] = [], saving: Promise<void>[] = [];
   const client = await page.context().newCDPSession(page);
   client.on("Page.screencastFrame", ({ data, metadata, sessionId }) => {
