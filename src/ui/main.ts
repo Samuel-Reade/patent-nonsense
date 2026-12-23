@@ -69,8 +69,15 @@ const madeEarlier = (goal: GoalType, level: LevelName): Exhibit =>
 
 goalChoice.replaceChildren(...GOAL_TYPES.map((type) => new Option(GOALS[type].name, type)));
 
+// Nothing here is ever sent anywhere, whatever Enter is pressed in.
+find("form.controls").addEventListener("submit", (e) => e.preventDefault());
+
 // The letters on the drawing need their typeface before anything is drawn.
-await Promise.all([loadPhysics(), document.fonts.load("italic 20px 'Old Standard TT'").catch(() => undefined)]);
+await Promise.all([loadPhysics().catch((error: unknown) => {
+  start.textContent = "Out of order";
+  caption.textContent = find("#spoken").textContent = "The physics would not start in this browser, and nothing here works without it. A newer browser might do.";
+  throw error;
+}), document.fonts.load("italic 20px 'Old Standard TT'").catch(() => undefined)]);
 
 let exhibit = OPENING;
 let narrator = new Narrator(exhibit.machine);

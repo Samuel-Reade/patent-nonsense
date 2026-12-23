@@ -1,23 +1,28 @@
 /**
  * `npm run check:page`: uses the page as a visitor would, in three browser engines.
  * Prints one line for each thing checked and exits non-zero if any fails.
- * Words after the command pick the checks whose names contain them.
+ * Names of browsers after the command pick just those. Other words pick the checks
+ * whose names contain them.
  */
 import { fileURLToPath } from "node:url";
 import { createServer } from "vite";
 import { engines, withBrowser, type EngineName } from "./browsers.ts";
+import { ACCESS } from "./page-checks/access.ts";
 import { expect, type Checks } from "./page-checks/help.ts";
 import { RUNNING } from "./page-checks/running.ts";
 import { TINKERING } from "./page-checks/tinkering.ts";
 
-const PORT = 5198;
+// Browsers may be tried by separate commands at the same time, so each command finds a port of its own.
+const PORT = 5800 + (process.pid % 500);
 const server = await createServer({ root: fileURLToPath(new URL("..", import.meta.url)), logLevel: "error", server: { port: PORT, strictPort: true } });
 await server.listen();
 
-const CHECKS: Checks = { ...RUNNING, ...TINKERING };
-const words = process.argv.slice(2);
+const CHECKS: Checks = { ...RUNNING, ...TINKERING, ...ACCESS };
+const names = Object.keys(engines) as EngineName[], args = process.argv.slice(2);
+const chosen = names.some((name) => args.includes(name)) ? names.filter((name) => args.includes(name)) : names;
+const words = args.filter((arg) => !(names as string[]).includes(arg));
 let failures = 0;
-await Promise.all((Object.keys(engines) as EngineName[]).map((name) => withBrowser(name, async (browser) => {
+await Promise.all(chosen.map((name) => withBrowser(name, async (browser) => {
   // Three at a time: more would slow each other's animation down.
   const queue = Object.entries(CHECKS).filter(([what, { only = name }]) => only === name && (words.length === 0 || words.some((word) => what.includes(word))));
   await Promise.all([1, 2, 3].map(async () => {

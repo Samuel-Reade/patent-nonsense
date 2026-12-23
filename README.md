@@ -1,11 +1,15 @@
 # Chain Reaction Machine
 
-A website that invents absurdly complicated machines for simple jobs, and proves they work in real 2D physics.
-Working title; under construction.
+Pick a simple job, such as ringing a bell, and this website invents an absurdly complicated machine that does it: a
+marble offends a boot, which kicks a bucket. Every machine is new, and every one has been proved to work in real 2D
+physics before you see it. It is in the spirit of Rube Goldberg and Heath Robinson, drawn as an old patent that comes alive.
 
-**Status: milestone 5 of 6.** Twelve parts, six jobs, three levels of ridiculousness, drawn as an old patent that comes
-alive. Pick a job, press "Invent", and watch it work one out. Then take it apart, have it fixed, look inside it, or send
-it to somebody. Getting it ready to publish comes next.
+![The opening machine rings its bell, one ridiculous step at a time](docs/running.gif)
+
+**Live site:** not published yet.
+
+Everything runs in your browser. There is no server, account, tracking or AI service, and nothing is scripted: if the
+marble misses the boot, the machine fails, and the page says so.
 
 ```sh
 npm install
@@ -19,6 +23,25 @@ npm test        # type check and all tests
 - **Levels:** Sensible (4 to 6 steps), Silly (7 to 10), Unreasonable (11 to 15).
 
 ## How a machine is invented
+
+![Real attempts from the search: parts sketched in, tried, crossed out and replaced](docs/inventing.gif)
+
+What flickers past is the search itself, not a loading animation.
+
+```mermaid
+flowchart TD
+  start["Start with a part a finger can set off"] --> watch["Simulate it, and watch what it throws, drops or swings"]
+  watch --> place["Place a part where that will strike"]
+  place --> struck{"Set off by the part before, even with things nudged?"}
+  struck -- no --> cross["Cross it out, and try another part, place or design"]
+  cross --> place
+  struck -- yes --> enough{"Enough steps?"}
+  enough -- no --> watch
+  enough -- yes --> goal["Put the job at the end"]
+  goal --> checks{"Run it all from the start. Does it pass every check?"}
+  checks -- no --> cross
+  checks -- yes --> best["Keep it, look a little longer, and show the best"]
+```
 
 1. Start with a part that a finger can set off, and simulate it until it has done its job.
 2. Follow whatever it throws, drops or swings, in one exact copy and four copies with everything slightly displaced. Pick
@@ -87,17 +110,17 @@ Everything on the page is worked out from the simulation while it runs. Nothing 
 
 ## Results so far
 
-Twenty seeds for each of the 6 jobs and 3 levels, none ever used for tuning (1,000,040 to 1,000,059), with four searches
+Twenty seeds for each of the 6 jobs and 3 levels, none ever used for tuning (1,000,063 to 1,000,082), with four searches
 per race:
 
 | | Sensible | Silly | Unreasonable |
 | --- | --- | --- | --- |
 | Machine found that passes every check | 120 of 120 | 120 of 120 | 120 of 120 |
-| Runs that survive 40 new disturbances per machine | 98.9% | 98.7% | 97.5% |
-| Machines that survive at least 38 of those 40 | 111 of 120 | 112 of 120 | 104 of 120 |
-| Least reliable machine | 35 of 40 | 35 of 40 | 32 of 40 |
-| Physics steps to wait for, median and most | 114,000 and 327,000 | 184,000 and 424,000 | 351,000 and 1,638,000 |
-| Wait in Chromium on an M4 laptop doing other work, median and longest | 3.6 s and 8.8 s (9 searches) | 7.3 s and 11.3 s (18) | 17.4 s and 33.6 s (18) |
+| Runs that survive 40 new disturbances per machine | 99.3% | 98.9% | 97.8% |
+| Machines that survive at least 38 of those 40 | 117 of 120 | 115 of 120 | 104 of 120 |
+| Least reliable machine | 36 of 40 | 34 of 40 | 35 of 40 |
+| Physics steps to wait for, median and most | 112,000 and 232,000 | 178,000 and 425,000 | 378,000 and 1,015,000 |
+| Wait in Chromium on an M4 laptop, median and longest | 2.9 s and 4.3 s (9 searches) | 4.5 s and 8.6 s (18) | 12.7 s and 21.8 s (18) |
 | Length of the machines | 4 to 6 steps | 7 to 10, mostly 7 | 11 to 14, mostly 11 |
 
 - For one job and level, no sequence of parts came up more than twice in 20 machines. All 12 parts get used.
@@ -106,21 +129,20 @@ per race:
 - 50 machines with one step or the job moved out of reach were all reported as failures, at the right step.
 - The opening machine survived 1,000 of 1,000 disturbed runs. The 18 that come with the site survived 98.5% to 100% of
   200 each.
-- The page was never busy for more than 44 ms at a time while inventing, and Cancel took 15 ms at most.
+- The page was never busy for more than 43 ms at a time while inventing, and Cancel took 15 ms at most.
 
-Fixing and sharing were measured on 54 more machines, three for each job and level, from seeds never used before
-(1,000,060 to 1,000,062):
+Fixing was measured on 50 of the same machines:
 
 | One random part moved or deleted, 50 machines | Moved | Deleted | Both |
 | --- | --- | --- | --- |
-| Mended, passing every check | 23 of 25 | 23 of 25 | 46 of 50 |
-| Runs that survive 40 new disturbances per mended machine | 99.0% | 98.8% | 98.9% |
-| Time in Node on the same laptop, six at once: median | 4.8 s | 12.1 s | 7.2 s |
+| Mended, passing every check | 25 of 25 | 25 of 25 | 50 of 50 |
+| Runs that survive 40 new disturbances per mended machine | 99.0% | 98.4% | 98.7% |
+| Time in Node on the same laptop, six at once: median | 3.7 s | 4.8 s | 4.5 s |
+| Longest | 23.5 s | 16.1 s | 23.5 s |
 
-- 42 of the 46 were mended by moving, adding or swapping one thing. Two needed two parts moved, and two needed the rest
-  of the chain slid along.
-- The slowest repair that worked took 50 seconds, close to the one-minute limit, so a slower device will mend fewer. That
-  has not been measured. The other four machines were not mended, which the page admits.
+- 48 of the 50 were mended by moving, adding or swapping one thing, and two by changing two.
+- It does not always work. Of an earlier 50 machines, 46 were mended, one of them after 50 seconds.
+  The limit is one minute, so a slower device will mend fewer. That has not been measured.
 - 50 machines sent as links did their jobs in Chromium, Firefox and WebKit, and ended in the same state as the originals.
 
 The page itself, on the same M4 laptop:
@@ -128,21 +150,20 @@ The page itself, on the same M4 laptop:
 | Smoothness during a run | Median | Slowest twentieth of frames |
 | --- | --- | --- |
 | Laptop, 1440 x 900 at double density | 60 fps | 60 fps |
-| Phone-sized page, processor 3 to 6 times slower | 60 fps | 60 fps |
-| Phone-sized page, processor 9 to 10 times slower | 60 fps | 30 fps |
-| Phone-sized page, processor 15 to 16 times slower | 30 fps | 30 fps |
+| Phone-sized page, processor 4 times slower | 60 fps | 60 fps |
+| Phone-sized page, processor 12 to 13 times slower | 60 fps | 30 fps |
 
 - The phone is a pretend one. Its processor is held back but its graphics chip is not, and no real phone has been measured
-  yet. In one run the processor was 22 to 24 times slower, and the median fell to 15 to 20 fps.
+  yet. In earlier runs with the processor 15 to 16 times slower the median was 30 fps, and at 22 to 24 times, 15 to 20 fps.
 - On a low battery Chromium draws every page at 30 fps, this one included.
 - The first load is about 1.4 MB compressed. Pressing Invent for the first time fetches another 1.3 MB.
 - 21 things a visitor might do, such as breaking and fixing a machine from the keyboard alone, opening a damaged link, or
   using the page at nine screen sizes, are checked in Chromium, Firefox and WebKit. Dragging parts and pinching with
-  fingers are checked in Chromium only.
+  fingers are checked in Chromium only, and so are the accessibility rules. No screen reader user has tried it yet.
 
 Known limits: a device with fewer cores races fewer searches, so it waits longer. That has not been measured on a phone
-yet. The slowest of the 360 searches would run into the one-minute limit, and the visitor would get a machine made
-earlier.
+yet. If a search runs into the one-minute limit, the visitor gets a machine made earlier. An earlier 360 searches had
+one slow enough for that, at 1,638,000 steps.
 
 ## Forces
 
@@ -168,8 +189,13 @@ The browser measurements need `npx playwright install` once.
   every browser, and whether broken machines are reported at the right step.
 - `npm run measure:repair -- results.json 50` breaks one part of each of 50 machines and counts how many can be mended.
 - `npm run measure:speed -- results.json silly` times the page's own inventor in a real browser.
-- `npm run check:page` uses the page as a visitor would, in three browsers. Add a word, such as `sound`, to run only the
-  checks with that word in their names.
+- `npm run check:page` uses the page as a visitor would, in three browsers, and checks it against the WCAG 2.2 AA rules
+  that a script can test. Add a word, such as `sound`, to run only the checks with that word in their names, or the name
+  of a browser to use only that one.
+- `npm run check:build` tries the built site, security headers and all, after `npm run build`.
+- `npm run dev -- --host`, then `/experiments/phone/` at the network address it prints, measures a phone on the same
+  network.
+- `npm run film` films the clips above, and takes the picture for link previews. It needs ffmpeg.
 - `npm run measure:smoothness` counts frames during a run, on a laptop-sized page and on a pretend phone.
 - `npm run experiment:determinism` compares exact physics, and a whole search, across repeats, processes, snapshots and
   three browsers.
@@ -177,6 +203,17 @@ The browser measurements need `npx playwright install` once.
 
 After changing a part, `npm run measure:handoffs` works out afresh how often each part manages to set off each other one,
 which the search uses to pick what to try. `npm run bundle -- results.json` picks the machines that come with the site.
+
+## Putting it on the web
+
+`npm run build` makes a folder of plain files, `dist/`, that any static host can serve. `wrangler.jsonc` and
+`public/_headers` set it up for Cloudflare, with a strict content policy: the page may load nothing from anywhere else.
+
+```sh
+SITE_URL=https://example.com npm run build     # the address is for link previews, and may be left out
+npm run check:build                            # tries the built site in three browsers
+npx wrangler deploy
+```
 
 ## Layout
 
@@ -191,9 +228,11 @@ which the search uses to pick what to try. `npm run bundle -- results.json` pick
 
 Those last three read the simulation and never change it.
 
-## Credits
+## License and credits
 
-- Physics: [Rapier](https://rapier.rs), Apache License 2.0.
+The code, drawings and sounds are under the [MIT License](LICENSE).
+
+- Physics: [Rapier](https://rapier.rs), Apache License 2.0. The license is in `public/licenses/`.
 - Lettering: [Old Standard](https://fontsource.org/fonts/old-standard-tt) by the Old Standard Project Authors, SIL Open
-  Font License 1.1. The licence is in `public/licenses/`.
+  Font License 1.1. The license is in `public/licenses/`.
 - The drawings and sounds are made by the code in this repository. There are no other assets.

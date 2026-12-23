@@ -1,0 +1,6 @@
+{
+  // Static files only: there is no worker script.
+  "name": "chain-reaction-machine",
+  "compatibility_date": "2026-12-01",
+  "assets": { "directory": "./dist", "not_found_handling": "none" }
+}

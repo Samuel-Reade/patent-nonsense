@@ -45,6 +45,7 @@ canvas:active { cursor: grabbing; }
 #sound { margin-left: 0.6rem; }
 
 #caption { font-size: clamp(1.25rem, 2.2vw, 1.75rem); font-style: italic; line-height: 1.2; text-align: center; text-wrap: balance; min-height: 2.4em; display: grid; place-content: center; padding: 0.5rem 1.25rem 0.2rem; }
+.excuse { font-size: 1.25rem; font-style: italic; text-align: center; padding: 0 1.25rem 1rem; }
 #caption b { font-weight: 400; transition: color 350ms ease; }
 #caption b.lit { color: var(--red); transition-duration: 90ms; }
 

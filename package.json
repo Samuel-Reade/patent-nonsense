@@ -13,6 +13,7 @@
     "@fontsource/old-standard-tt": "5.3.1"
   },
   "devDependencies": {
+    "@axe-core/playwright": "4.14.1",
     "@playwright/test": "1.66.1",
     "@types/node": "26.6.12",
     "tsx": "4.23.16",
@@ -24,6 +25,8 @@
     "dev": "vite",
     "build": "tsc && vite build",
     "test": "tsc && vitest run",
+    "film": "tsx scripts/film.ts",
+    "check:build": "tsx scripts/check-build.ts",
     "check:page": "tsx scripts/check-page.ts",
     "experiment:determinism": "tsx experiments/determinism/run.ts",
     "measure:sturdiness": "tsx scripts/measure-sturdiness.ts",
