@@ -9,9 +9,9 @@ runs it in real 2D physics to make sure it works.
 
 Nothing is faked. If the marble misses the boot, the machine fails, and the page tells you where it went wrong.
 
-There's no live site yet, but it's quick to run yourself.
+**[Try it here](https://patentnonsense.com)**, or run it yourself.
 
-## Try it
+## Run it yourself
 
 You'll need [Node](https://nodejs.org) 22 or newer.
 

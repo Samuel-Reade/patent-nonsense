@@ -173,8 +173,8 @@ which the search uses to pick what to try. `npm run bundle -- results.json` pick
 `public/_headers` set it up for Cloudflare, with a strict content policy: the page may load nothing from anywhere else.
 
 ```sh
-SITE_URL=https://example.com npm run build     # the address is for link previews, and may be left out
-npm run check:build                            # tries the built site in three browsers
+SITE_URL=https://patentnonsense.com npm run build  # the address is for link previews, and may be left out
+npm run check:build                                # tries the built site in three browsers
 npx wrangler deploy
 ```
 
