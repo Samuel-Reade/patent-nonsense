@@ -139,7 +139,9 @@ function markSelected(): void {
 
 function tell(event: Event): void {
   const before = narrator.text, text = narrator.tell(event, performance.now() / 1000);
-  write(text, ...(event.kind === "stirred" ? [event.part] : []));
+  // The drawing speaks for itself while it moves. In print there is only what went wrong, once it is over.
+  if (event.kind === "failed") write(text);
+  if (event.kind === "reached" && resultOf(player.report) !== "as drawn") write(text.slice(before.length).trim());
   announcer.add(text, text.startsWith(before.replace(/\.$/, "")));
   if (event.kind === "stirred") {
     [...chain.children].forEach((item, i) => (item.className = i === event.part ? "lit" : player.report.steps[i]?.stirred === undefined ? "" : "fired"));
@@ -175,6 +177,7 @@ const player = new Player(exhibit.machine, {
     const { phase } = player;
     start.textContent = { ready: "Start it", running: "Reset", waiting: "Next step", finished: "Run it again" }[phase];
     hum();
+    if (phase === "running") write("");
     if (phase === "ready") {
       announcer.clear();
       fixButton.classList.remove("wanted");
@@ -327,7 +330,7 @@ function tinker(): void {
   list(exhibit.machine);
   stage.show(bench, false);
   // On a small page the parts are too small to handle unless the view goes to them.
-  stage.look(stage.roomy ? "whole" : "follow");
+  if (!stage.roomy) stage.look("follow");
   say(tellOfEdit({ did: "selected" }, exhibit.machine, undefined));
 }
 
@@ -489,8 +492,8 @@ find("#nearer").addEventListener("click", () => stage.magnify(1.35));
 find("#further").addEventListener("click", () => stage.magnify(1 / 1.35));
 find<HTMLInputElement>("#stepwise").addEventListener("change", ({ target }) => {
   player.stepwise = (target as HTMLInputElement).checked;
-  // One step at a time is easier to see from close by. The view jumps there, and only when asked for the next step.
-  if (player.stepwise && calm.matches) stage.look("follow");
+  // On a phone, one step at a time is easier to see from close by. The view jumps there, and only when asked for the next step.
+  if (player.stepwise && calm.matches && !stage.roomy) stage.look("follow");
 });
 for (const input of document.querySelectorAll<HTMLInputElement>("input[name=speed]")) {
   input.addEventListener("change", () => (player.speed = Number(input.value)));
@@ -518,7 +521,6 @@ document.addEventListener("visibilitychange", () => {
   if (sound) void (document.hidden ? audio?.suspend() : audio?.resume());
 });
 
-if (calm.matches) stage.look("whole");
 if (!receive()) show(OPENING);
 addEventListener("hashchange", receive);
 for (const button of [start, inventButton, tinkerButton, fixButton, lookButton, shareButton]) button.disabled = false;

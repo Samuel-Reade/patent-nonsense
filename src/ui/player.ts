@@ -26,6 +26,11 @@ const ELBOW_ROOM = 0.75;
 /** Metres moved in one step by something worth watching. */
 const MOVING = 0.15 * DT;
 
+/** Metres the view may grow on each side to take in what flies about. */
+const STRETCH = 4;
+/** Clear space round something that flies, in metres. */
+const CLEARANCE = 0.45;
+
 export type Phase = "ready" | "running" | "waiting" | "finished";
 
 export interface Audience {
@@ -84,7 +89,7 @@ export class Player implements Act {
     this.knocks = new Knocks(sim, this.after);
     this.effects = new Effects();
     this.labels = placeLabels(machine, sim.bodies);
-    this.whole = frameOf(sim.bodies, 0.7);
+    this.whole = roomFor(machine, frameOf(sim.bodies, 0.7));
     this.areas = [...machine.parts.map((placed) => {
       const def: PartDef = PARTS[placed.type];
       return placeBox(def.trigger(completeSettings(placed.type, placed.settings)).zone, placed);
@@ -224,4 +229,37 @@ export class Player implements Act {
     const { sim } = this.run;
     return sim.bodies.map((_, id) => sim.pose(id));
   }
+}
+
+const rooms = new WeakMap<Machine, Area>();
+
+/**
+ * The drawing at rest, and whatever each part throws beyond it while the chain
+ * depends on it. Found by running the machine once, out of sight, so that the
+ * view can take it all in from the start and never needs to move.
+ */
+function roomFor(machine: Machine, rest: Area): Area {
+  const known = rooms.get(machine);
+  if (known) return known;
+  const sim = Simulation.build(machine), run = new Run(sim), stillness = new Stillness(sim), { witness } = run;
+  let left = rest.x, right = rest.x + rest.width, top = rest.y + rest.height;
+  while (witness.goalTick === undefined && sim.tick < TIME_LIMIT && !stillness.observe()) {
+    run.step();
+    const latest = witness.goal.stirred === undefined ? witness.steps.findLastIndex(({ stirred }) => stirred !== undefined) : GOAL;
+    sim.bodies.forEach(({ part, moves }, id) => {
+      if (part !== latest || !moves || sim.popped(id)) return;
+      const { x, y } = sim.pose(id);
+      if (y < rest.y) return;
+      left = Math.min(left, x - CLEARANCE);
+      right = Math.max(right, x + CLEARANCE);
+      top = Math.max(top, y + CLEARANCE);
+    });
+  }
+  sim.free();
+  left = Math.max(left, rest.x - STRETCH);
+  const room = {
+    x: left, y: rest.y, width: Math.min(right, rest.x + rest.width + STRETCH) - left, height: Math.min(top - rest.y, rest.height + STRETCH),
+  };
+  rooms.set(machine, room);
+  return room;
 }

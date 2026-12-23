@@ -1,6 +1,6 @@
 import type { BrowserContextOptions } from "@playwright/test";
 import { firstBell } from "../../src/machines/first-bell.ts";
-import { caption, expect, fingers, phase, phone, pressed, same, told, view, type Checks } from "./help.ts";
+import { caption, expect, fingers, phase, phone, pressed, same, settled, told, view, type Checks } from "./help.ts";
 
 const calm: BrowserContextOptions = { reducedMotion: "reduce" };
 export const RUNNING: Checks = {
@@ -20,11 +20,37 @@ export const RUNNING: Checks = {
       await page.focus("#start");
       await page.keyboard.press("Enter");
       await phase(page, "finished");
-      const last = await caption(page);
-      expect(/rings/.test(last), `the last caption was "${last}"`);
-      await page.waitForFunction((text) => document.querySelector("#spoken")!.textContent === text, last, { timeout: 15_000 });
+      await page.waitForFunction(() => /bell/.test(document.querySelector("#spoken")!.textContent!), null, { timeout: 15_000 });
       expect(said.length >= 3, `only ${said.length} captions were read out`);
       expect(await page.innerText("#start") === "Run it again", "the button does not offer another run");
+    },
+  },
+  "a run stays on one screen: the view and the drawing keep still, and nothing is written under it": {
+    async run(page) {
+      const look = () => page.evaluate(() => {
+        const { width, height } = document.querySelector("canvas")!;
+        return { view: { ...stageDoor.stage.camera.view }, width, height };
+      });
+      await settled(page);
+      const before = await look();
+      await page.click("#start");
+      for (let going = true; going;) {
+        going = await page.evaluate(() => stageDoor.player.phase) === "running";
+        expect(same(before, await look()), "the view moved or changed size");
+        expect(await caption(page) === "", `it says "${await caption(page)}"`);
+        await page.waitForTimeout(60);
+      }
+      expect(await page.evaluate(() => stageDoor.player.report.reached), "the machine did not work");
+    },
+  },
+  "on a phone the view follows the action": {
+    options: phone, only: "chromium",
+    async run(page) {
+      expect(await pressed(page, "#follow") === "true", "it does not start out following");
+      const before = await view(page);
+      await page.tap("#start");
+      await phase(page, "finished");
+      expect(!same(before, await view(page)), "the view never moved");
     },
   },
   "step by step stops at every part and lights its letter": {
@@ -85,8 +111,8 @@ export const RUNNING: Checks = {
       expect(await page.evaluate(() => stageDoor.player.scene().effects!.length) === 0, "there is dust in the air");
     },
   },
-  "reduced motion: step by step, the view jumps once for each step": {
-    options: calm,
+  "reduced motion on a phone: step by step, the view jumps once for each step": {
+    options: { ...calm, viewport: phone.viewport! },
     async run(page) {
       await page.check("#stepwise");
       for (let i = 0; i < 4; i++) {

@@ -4,8 +4,6 @@ import type { Vec } from "../sim/math.ts";
 
 /** Longest slice of real time caught up in one frame, so a slow device slows down instead of freezing. */
 const LONGEST_FRAME = 0.1;
-/** Page pixels from which a whole machine is worth showing. */
-const ROOMY = { width: 700, height: 380 };
 /** Height of the row of buttons over the top of the drawing. */
 const COVERED = 50;
 /** Sharper than this only costs time. */
@@ -42,7 +40,7 @@ export interface Act {
 export class Stage {
   readonly camera = new Camera();
   /** Follow the action, show everything, or stay where the visitor put it. */
-  private looking: "follow" | "whole" | "by hand" = "follow";
+  private looking: "follow" | "whole" | "by hand" = "whole";
   private act: Act | undefined;
   private readonly painter: Painter;
   /** Set while the visitor has hold of something. */
@@ -59,6 +57,7 @@ export class Stage {
     // Nothing runs while the page is hidden, and no time has passed when it comes back.
     document.addEventListener("visibilitychange", () => (this.last = performance.now()));
     this.takeControl();
+    this.look(this.usual);
   }
 
   /** Puts something new on the stage. */
@@ -66,7 +65,7 @@ export class Stage {
     this.act = act;
     this.grip = undefined;
     this.camera.setWhole(act.whole);
-    if (this.looking === "by hand") this.look(calm.matches ? "whole" : "follow");
+    if (this.looking === "by hand") this.look(this.usual);
     if (cut) this.cut();
     this.wake();
   }
@@ -112,10 +111,10 @@ export class Stage {
   };
 
   /** Whether there is space to show a whole machine at a useful size. */
-  get roomy(): boolean {
-    const { width, height } = this.camera.size;
-    return width >= ROOMY.width && height >= ROOMY.height;
-  }
+  get roomy(): boolean { return !handheld.matches; }
+
+  /** How to look at things until told otherwise: all of it, keeping still, unless it would be too small to make out. */
+  get usual(): "follow" | "whole" { return this.roomy || calm.matches ? "whole" : "follow"; }
 
   private target() {
     // Before the start a big page shows the whole machine. A small one could only show it too small to make out.
@@ -210,3 +209,5 @@ export class Stage {
 
 /** Whether the visitor has asked for less movement. */
 export const calm = matchMedia("(prefers-reduced-motion: reduce)");
+/** Whether the page is the size of a phone, either way up. The same sizes as in the style sheet. */
+const handheld = matchMedia("(max-width: 48rem), (max-height: 30rem) and (orientation: landscape)");

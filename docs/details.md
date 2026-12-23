@@ -59,14 +59,15 @@ Everything on the page is worked out from the simulation while it runs. Nothing 
 - **Drawing:** every part draws itself from the same outlines the physics uses, with a seeded pen, so a machine always
   comes out the same. The heavy line stays at the lower right however a thing turns, as patent draughtsmen drew it. Dust,
   splashes and squashed balls are decoration: they listen to the simulation and cannot change it.
-- **Captions:** each one is put together from what really set off what, by the same witness the checks use. When a chain
-  breaks, the caption says who missed whom. Screen readers get them at least three and a half seconds apart.
-- **Camera:** it follows the part that is moving and the one it is about to reach. Drag, scroll, pinch, or use the arrow,
-  plus and minus keys to take over, and press Follow or Whole to hand it back.
+- **Captions:** nothing is written under the drawing during a run. If a chain breaks, a caption then says who missed whom.
+  Screen readers are told each step, from what really set off what, at least three and a half seconds apart.
+- **Camera:** it shows the whole machine and keeps still. The page runs the machine once out of sight beforehand, to leave
+  room for whatever flies about. On a phone that would be too small to see, so there the view follows the action. Follow
+  and Whole switch between the two. Drag, scroll, pinch, or use the arrow, plus and minus keys to take over.
 - **Sound:** made from scratch in the browser, one recipe for each material, as loud as the knock was hard. Off until
   you press Sound.
 - **Less movement:** if your device asks for reduced motion, the page shows the whole machine, keeps still, and leaves out
-  the dust. Step by step stops at every part, and the view then jumps once for each step.
+  the dust. Step by step stops at every part. On a phone the view then jumps once for each step.
 
 `npm run dev`, then `/experiments/drawings/index.html`, shows every drawing on one sheet with the physics outlines in red.
 
