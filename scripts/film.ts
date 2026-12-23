@@ -72,11 +72,32 @@ await Promise.all([
   })(),
   wanted("preview") && (async () => {
     const page = await open(1200, 630, 1);
-    await page.addStyleTag({ content: ".controls, .tools, .view, #chain { display: none !important } body { min-height: 0 }" });
-    // The buttons are hidden, but still there to be pressed.
-    await page.evaluate(() => { for (const id of ["#whole", "#start"]) document.querySelector<HTMLButtonElement>(id)!.click(); });
-    await page.waitForTimeout(3000);
-    await page.screenshot({ path: join(root, "public/preview.png") });
+    // The landing page with only the name on it, and with the drawing that can be told where to look.
+    await page.addStyleTag({ content: "#landing p, #enter, #pause { display: none !important } #landing { padding: 18px !important } #landing .sheet { padding: 0 0 0 48px !important } #landing h1 { font-size: 132px !important }" });
+    await page.evaluate(() => {
+      const { stage, player } = stageDoor, scene = player.scene.bind(player);
+      // Messages show this very small, so it has only the parts where the run starts and ends. The rest are moved out of sight.
+      const left = new Set([2, 3, 4]);
+      player.scene = () => {
+        const all = scene();
+        return { ...all, poses: all.poses.map((pose, i) => (left.has(all.bodies[i]!.part) ? { ...pose, x: pose.x - 1000 } : pose)), labels: all.labels!.filter(({ part }) => !left.has(part)) };
+      };
+      document.querySelector("#landing canvas")!.replaceWith(document.querySelector("main canvas")!);
+      document.documentElement.classList.add("landing");
+      stage.look("by hand");
+      player.start();
+    });
+    await page.waitForTimeout(2600);
+    await page.evaluate(async () => {
+      const path = "/src/render/camera.ts", { frameOf } = await import(path) as typeof import("../src/render/camera.ts");
+      const { stage: { camera }, player } = stageDoor, { width, height } = camera.size, edge = 40;
+      const whole = frameOf(player.simulation.bodies, 0.1), words = document.querySelector("#landing .words")!.getBoundingClientRect();
+      const from = words.right - document.querySelector("#landing canvas")!.getBoundingClientRect().left + edge;
+      const zoom = Math.min((width - edge - from) / (whole.width / 2), (height - 2 * edge) / (whole.height * 0.8));
+      camera.cut({ x: whole.x + whole.width * 0.75 - (from - edge) / 2 / zoom, y: whole.y + whole.height * 0.6, zoom });
+    });
+    await page.waitForTimeout(150);
+    await page.screenshot({ path: join(root, "public/patent-nonsense.png") });
   })(),
 ]);
 await browser.close();
