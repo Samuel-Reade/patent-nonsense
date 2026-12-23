@@ -29,6 +29,13 @@ jobs:
         with: { node-version: 24, cache: npm }
       - run: npm ci
       - run: npx playwright install --with-deps ${{ matrix.browser }}
+      # These computers have no sound card, and Firefox will not start any sound without one. This is a pretend one.
+      - name: Give Firefox something to play sound through
+        if: matrix.browser == 'firefox'
+        run: |
+          sudo apt-get update && sudo apt-get install -y pulseaudio
+          pulseaudio --start --exit-idle-time=-1
+          pactl load-module module-null-sink
       - run: npm run build
       - run: npm run check:build -- ${{ matrix.browser }}
       - run: npm run check:page -- ${{ matrix.browser }}
